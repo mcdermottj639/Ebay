@@ -427,8 +427,8 @@
       "url": "https://www.ebay.com/itm/336899399649",
       "asking_price": 100,
       "currency": "USD",
-      "status": "listed",
-      "confirmed_at": "2026-11-15T22:31:47-05:00",
+      "status": "sold_paid",
+      "confirmed_at": "2026-11-28T19:01:28-05:00",
       "sku_resolution": {
         "resolved_at": "2026-11-16T12:52:00-05:00",
         "source": "title_match_and_owner_statement",
@@ -488,8 +488,35 @@
           "source": "ebay_offer_notification_email",
           "expires_at": "2026-11-21T13:52:00-05:00",
           "expires_note": "Sat, Nov 21 10:52 AM, no time zone shown"
+        },
+        {
+          "event_id": "336899399649:sold_paid:2026-11-28T19:01:28-05:00",
+          "type": "sold_paid",
+          "occurred_at": "2026-11-28T19:01:28-05:00",
+          "item_id": "336899399649",
+          "price": 100,
+          "currency": "USD",
+          "source": "ebay_sale_confirmation_email",
+          "time_note": "eBay notification time; exact transaction time not stated. The sale email shows no item ID; its title matches this listing and the Nov 29 label email names item 336899399649 for the same order."
+        },
+        {
+          "event_id": "336899399649:shipping_label_purchased:2026-11-29T10:08:02-05:00",
+          "type": "shipping_label_purchased",
+          "occurred_at": "2026-11-29T10:08:02-05:00",
+          "item_id": "336899399649",
+          "price": 6.79,
+          "currency": "USD",
+          "source": "ebay_shipping_label_confirmation_email",
+          "note": "FedEx Ground Economy. Label creation is not carrier acceptance; delivery, fees and payout unknown."
         }
-      ]
+      ],
+      "sold_price": 100,
+      "sold_date": "2026-11-28",
+      "cost": 103.27,
+      "cost_source": "owner_statement",
+      "fees": null,
+      "outbound_shipping": 6.79,
+      "net_profit": null
     },
     "CARD-0041": {
       "item_id": "336899411399",
