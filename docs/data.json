@@ -181,9 +181,14 @@
       "d": "2026-11-28",
       "v": 2897.12,
       "n": 39
+    },
+    {
+      "d": "2026-11-30",
+      "v": 2817.12,
+      "n": 38
     }
   ],
-  "generated": "Nov 28, 2026 \u00b7 14:08 UTC",
+  "generated": "Nov 30, 2026 \u00b7 01:19 UTC",
   "app_version": "v73",
   "targets": [
     {
@@ -79993,25 +79998,25 @@
   "summary": {
     "total_cards": 44,
     "merch": 1,
-    "physical": 39,
-    "rookies": 33,
+    "physical": 38,
+    "rookies": 32,
     "autos": 13,
-    "graded": 15,
-    "priced": 39,
-    "total_cost": 654.8,
-    "total_value": 2897.12,
-    "profit": 1047.4,
-    "profit_gross": 1451.2,
-    "profit_soft_share": 0.1923,
-    "cost_count": 9,
-    "listed": 9,
-    "sold": 5,
-    "revenue": 1205.0,
-    "realized_profit": 492.28,
-    "realized_gross": 742.55,
-    "realized_cost_count": 5,
+    "graded": 14,
+    "priced": 38,
+    "total_cost": 551.53,
+    "total_value": 2817.12,
+    "profit": 1092.52,
+    "profit_gross": 1474.47,
+    "profit_soft_share": 0.1999,
+    "cost_count": 8,
+    "listed": 8,
+    "sold": 6,
+    "revenue": 1305.0,
+    "realized_profit": 465.51,
+    "realized_gross": 739.28,
+    "realized_cost_count": 6,
     "by_sport": {
-      "Football": 34,
+      "Football": 33,
       "Basketball": 2,
       "Hockey": 1,
       "Soccer": 1,
@@ -80020,8 +80025,8 @@
     "sport_stats": [
       {
         "name": "Football",
-        "count": 34,
-        "value": 2467.17
+        "count": 33,
+        "value": 2387.17
       },
       {
         "name": "Basketball",
@@ -80052,8 +80057,8 @@
       },
       {
         "name": "PSA 10",
-        "count": 9,
-        "value": 837.49
+        "count": 8,
+        "value": 757.49
       },
       {
         "name": "Raw",
@@ -80279,7 +80284,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 1.67,
+      "prev_price": 1.76,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -80447,7 +80452,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 2.45,
+      "prev_price": 2.81,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -80615,7 +80620,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 1.65,
+      "prev_price": 1.45,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -81455,7 +81460,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 8.35,
+      "prev_price": 6.38,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86721,26 +86726,26 @@
       "condition": "",
       "authentication": "",
       "cost": "103.27",
-      "asking_price": "80.00",
-      "notes": "Courtyard redemption #321548 (2026-11-04): shipping to Jack, not yet received; cost = $100.00 Courtyard purchase + $3.27 share of $9.80 shipment fee; add PSA cert # on arrival; eBay 336899399649 LIVE (listing-live email 2026-11-15 18:45 EST; Buy It Now $100.00 in eBay offer emails 2026-11-15 22:28-22:31 EST). In hand: owner's slab photo 2026-11-16 shows PSA cert 75861414",
-      "est_price": "100.00",
-      "est_basis": "est_sold",
+      "asking_price": "100.00",
+      "notes": "Courtyard redemption #321548 (2026-11-04): shipping to Jack, not yet received; cost = $100.00 Courtyard purchase + $3.27 share of $9.80 shipment fee; add PSA cert # on arrival; eBay 336899399649 LIVE (listing-live email 2026-11-15 18:45 EST; Buy It Now $100.00 in eBay offer emails 2026-11-15 22:28-22:31 EST). In hand: owner's slab photo 2026-11-16 shows PSA cert 75861414; Owner sale confirmed by eBay email 2026-11-28: $100.00 gross, buyer paid, item 336899399649; fees/net not yet reconciled.",
+      "est_price": "",
+      "est_basis": "",
       "basis_note": "Provisional 2026-11-05 = Courtyard purchase price; no exact PSA 10 Red Die-Cut sale found yet. Nearest: #61 Blue Die-Cut PSA 10 sold $70-$112 (Jun-Sep 2024, Sports Card Investor). Refresh with sold comps.",
       "reviewed_price": false,
-      "price_basis": "sold",
+      "price_basis": "est_sold",
       "image": "",
       "line": "2020 Panini Select #61 Red Prizm Die-Cut",
       "title": "2020 Panini Select Justin Jefferson #61 PSA 10 RC Red Prizm Die-Cut Concourse",
       "status": "priced",
-      "listed": true,
-      "sold": false,
+      "listed": false,
+      "sold": true,
       "owner_listing": {
         "item_id": "336899399649",
         "url": "https://www.ebay.com/itm/336899399649",
         "asking_price": 100,
         "currency": "USD",
-        "status": "listed",
-        "confirmed_at": "2026-11-15T22:31:47-05:00",
+        "status": "sold_paid",
+        "confirmed_at": "2026-11-28T19:01:28-05:00",
         "sku_resolution": {
           "resolved_at": "2026-11-16T12:52:00-05:00",
           "source": "title_match_and_owner_statement",
@@ -86800,13 +86805,43 @@
             "source": "ebay_offer_notification_email",
             "expires_at": "2026-11-21T13:52:00-05:00",
             "expires_note": "Sat, Nov 21 10:52 AM, no time zone shown"
+          },
+          {
+            "event_id": "336899399649:sold_paid:2026-11-28T19:01:28-05:00",
+            "type": "sold_paid",
+            "occurred_at": "2026-11-28T19:01:28-05:00",
+            "item_id": "336899399649",
+            "price": 100,
+            "currency": "USD",
+            "source": "ebay_sale_confirmation_email",
+            "time_note": "eBay notification time; exact transaction time not stated. The sale email shows no item ID; its title matches this listing and the Nov 29 label email names item 336899399649 for the same order."
+          },
+          {
+            "event_id": "336899399649:shipping_label_purchased:2026-11-29T10:08:02-05:00",
+            "type": "shipping_label_purchased",
+            "occurred_at": "2026-11-29T10:08:02-05:00",
+            "item_id": "336899399649",
+            "price": 6.79,
+            "currency": "USD",
+            "source": "ebay_shipping_label_confirmation_email",
+            "note": "FedEx Ground Economy. Label creation is not carrier acceptance; delivery, fees and payout unknown."
           }
-        ]
+        ],
+        "sold_price": 100,
+        "sold_date": "2026-11-28",
+        "cost": 103.27,
+        "cost_source": "owner_statement",
+        "fees": null,
+        "outbound_shipping": 6.79,
+        "net_profit": null
       },
-      "sold_price": "",
-      "sold_date": "",
+      "sold_price": 100.0,
+      "sold_date": "2026-11-28",
       "cert": "75861414",
-      "sale_costs": null,
+      "sale_costs": {
+        "label": 6.79,
+        "label_source": "eBay 'Your shipping label is ready' email, 2026-11-29 ET, FedEx Ground Economy"
+      },
       "my_sales": [
         {
           "d": "2026-08-15",
@@ -86814,7 +86849,7 @@
           "n": ""
         }
       ],
-      "prev_price": "",
+      "prev_price": 100.0,
       "price_series": [
         {
           "d": "2026-11-07",

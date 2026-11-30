@@ -17,6 +17,10 @@
     "MERCH-0003": {
       "label": 32.20,
       "label_source": "eBay 'Your shipping label is ready' email, 2026-09-05 ET, USPS Ground Advantage"
+    },
+    "CARD-0036": {
+      "label": 6.79,
+      "label_source": "eBay 'Your shipping label is ready' email, 2026-11-29 ET, FedEx Ground Economy"
     }
   }
 }
