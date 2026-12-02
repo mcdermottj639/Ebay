@@ -8,6 +8,19 @@ eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and
 sends card photos; Claude does the rest (cataloging, pricing, drafting,
 listing, deal-finding). Python 3, standard-library-first, no framework.
 
+## Apple size minimums - v74, December 2, 2026 (Claude)
+Jack approved applying Apple HIG minimums (text >= 11pt, tap targets >= 44pt) to the live app.
+- Every live `font-size` under 11px in `docs/vault.css` is now 11px (45 declarations, incl. `font:`
+  shorthand and the `cqw` slab/placeholder text via `max()`/`clamp()` floors). Sizes >= 11px unchanged.
+  `tests/test_font_minimums.cjs` fails if any `docs/` CSS/JS/HTML font-size can resolve under 11px.
+- Tap targets: controls drawn under 44px get an invisible `::after` hit area (block at the end of
+  `vault.css`); visuals unchanged. Left alone (already positioned, own `::after`, or clipped): `.tick`
+  (ticker, overflow hidden), `.tm-tile` treemap tiles (absolute, adjacent), `.movement-method > summary`
+  (own `::after`), inline text links inside notes.
+- Price ladder SVG: viewBox width now follows the phone width (max 340) so its labels are not scaled below 11px.
+- Release markers bumped to v74 (app.js, sw.js, index.html, data.json `app_version` only; no data change).
+- Not verified: a physical iPhone Duo.
+
 ## Pricing compliance + net profit — v73, November 19, 2026 (Claude)
 ACTIVE RULE — Buy Radar / sourcing / repricing research sources (owner-approved
 2026-11-19). eBay denied Marketplace Insights (2026-07-15) and eBay's User
