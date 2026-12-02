@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v73";
+  var APP_VERSION = "v74";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -1481,7 +1481,8 @@
     if (vals.length < 2) return '<div class="price-ladder empty"><p>Not enough recorded prices to chart yet. Check Product Research first.</p></div>';
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = Math.max((hi - lo) * 0.08, hi * 0.03, 1);
     lo = Math.max(0, lo - pad); hi += pad;
-    var W = 340, L = 10, R = 10, AX = 62;
+    // viewBox width follows the phone width (never wider than 340) so the 11px labels render at >= 11px, not scaled down
+    var W = Math.max(240, Math.min(340, (window.innerWidth || 390) - 72)), L = 10, R = 10, AX = 62;
     var X = function (v) { return L + (W - L - R) * (v - lo) / (hi - lo); };
     var lanes = [];
     var dots = rows.slice().reverse().map(function (r) {
