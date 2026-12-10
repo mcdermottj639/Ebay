@@ -191,9 +191,14 @@
       "d": "2026-12-05",
       "v": 2816.87,
       "n": 38
+    },
+    {
+      "d": "2026-12-10",
+      "v": 1916.87,
+      "n": 37
     }
   ],
-  "generated": "Dec 05, 2026 \u00b7 14:08 UTC",
+  "generated": "Dec 10, 2026 \u00b7 01:18 UTC",
   "app_version": "v74",
   "targets": [
     {
@@ -82196,25 +82201,25 @@
   "summary": {
     "total_cards": 44,
     "merch": 1,
-    "physical": 38,
-    "rookies": 32,
-    "autos": 13,
-    "graded": 14,
-    "priced": 38,
-    "total_cost": 551.53,
-    "total_value": 2816.87,
-    "profit": 1092.52,
-    "profit_gross": 1474.47,
-    "profit_soft_share": 0.1999,
-    "cost_count": 8,
-    "listed": 8,
-    "sold": 6,
-    "revenue": 1305.0,
-    "realized_profit": 465.51,
-    "realized_gross": 739.28,
-    "realized_cost_count": 6,
+    "physical": 37,
+    "rookies": 31,
+    "autos": 12,
+    "graded": 13,
+    "priced": 37,
+    "total_cost": 501.53,
+    "total_value": 1916.87,
+    "profit": 389.71,
+    "profit_gross": 624.47,
+    "profit_soft_share": 0.3597,
+    "cost_count": 7,
+    "listed": 7,
+    "sold": 7,
+    "revenue": 3305.0,
+    "realized_profit": 2110.91,
+    "realized_gross": 2689.28,
+    "realized_cost_count": 7,
     "by_sport": {
-      "Football": 33,
+      "Football": 32,
       "Basketball": 2,
       "Hockey": 1,
       "Soccer": 1,
@@ -82223,8 +82228,8 @@
     "sport_stats": [
       {
         "name": "Football",
-        "count": 33,
-        "value": 2386.92
+        "count": 32,
+        "value": 1486.92
       },
       {
         "name": "Basketball",
@@ -82249,11 +82254,6 @@
     ],
     "grade_stats": [
       {
-        "name": "PSA 9",
-        "count": 5,
-        "value": 1009.95
-      },
-      {
         "name": "PSA 10",
         "count": 8,
         "value": 757.49
@@ -82267,6 +82267,11 @@
         "name": "PSA 4",
         "count": 1,
         "value": 167.5
+      },
+      {
+        "name": "PSA 9",
+        "count": 4,
+        "value": 109.95
       }
     ]
   },
@@ -82488,7 +82493,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 1.76,
+      "prev_price": 1.56,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -82662,7 +82667,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 2.81,
+      "prev_price": 2.64,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -83358,7 +83363,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 1.32,
+      "prev_price": 1.37,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -83532,7 +83537,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 1.39,
+      "prev_price": 1.46,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88033,26 +88038,26 @@
       "condition": "",
       "authentication": "",
       "cost": "50.0",
-      "asking_price": "900.00",
-      "notes": "PSA app 2026-09-10: only sale on record is PSA 8 $617.97 (Sep 19 2024); priced to that as a conservative floor (was $199 hand-set). Mirror Teal Etch /15 \u2014 rarer than the /50 Mirror Teal, whose PSA 9 asks $574-1499, and the Mirror Red Etch /25 PSA 9 at $1000 ask. Revisit when a PSA 9 of this card actually sells; on-card auto; PSA cert 75510176",
-      "est_price": "617.97",
-      "est_basis": "psa",
+      "asking_price": "617.97",
+      "notes": "PSA app 2026-09-10: only sale on record is PSA 8 $617.97 (Sep 19 2024); priced to that as a conservative floor (was $199 hand-set). Mirror Teal Etch /15 \u2014 rarer than the /50 Mirror Teal, whose PSA 9 asks $574-1499, and the Mirror Red Etch /25 PSA 9 at $1000 ask. Revisit when a PSA 9 of this card actually sells; on-card auto; PSA cert 75510176; Owner sale confirmed by eBay email 2026-12-07: $2000.00 gross, buyer paid, item 336866450901; fees/net not yet reconciled.",
+      "est_price": "",
+      "est_basis": "",
       "basis_note": "PSA has only one recorded sale of this card and it is a PSA 8 ($617.97, Sep 19 2024) \u2014 ours is a PSA 9, so this is a floor, not a ceiling.",
       "reviewed_price": false,
-      "price_basis": "sold",
+      "price_basis": "psa",
       "image": "./img/CARD-0032.jpg",
       "line": "2022 Panini Certified #RS-BP Mirror Teal Etch",
       "title": "2022 Panini Certified Brock Purdy #RS-BP PSA 9 AUTO /15 RC Mirror Teal Etch",
       "status": "priced",
-      "listed": true,
-      "sold": false,
+      "listed": false,
+      "sold": true,
       "owner_listing": {
         "item_id": "336866450901",
         "url": "https://www.ebay.com/itm/336866450901",
         "asking_price": 2500,
         "currency": "USD",
-        "status": "listed",
-        "confirmed_at": "2026-10-27T20:16:35-04:00",
+        "status": "sold_paid",
+        "confirmed_at": "2026-12-07T21:25:23-05:00",
         "best_offer": true,
         "best_offer_source": "owner_statement",
         "events": [
@@ -88064,11 +88069,25 @@
             "price": 2500,
             "currency": "USD",
             "source": "ebay_listing_confirmation_email"
+          },
+          {
+            "event_id": "336866450901:sold_paid:2026-12-07T21:25:23-05:00",
+            "type": "sold_paid",
+            "occurred_at": "2026-12-07T21:25:23-05:00",
+            "item_id": "336866450901",
+            "price": 2000,
+            "currency": "USD",
+            "source": "ebay_sale_confirmation_email",
+            "time_note": "eBay notification time; exact transaction time not stated (email date shown as Dec 07, 2026). The sale email shows no item ID; its shortened title ('2022 Certified Brock Purdy Rookie Auto Mirror Teal ...') matches this listing and CARD-0032 is the only Purdy in inventory. Authenticity Guarantee: ship to authenticator by Dec 10, 2026."
           }
-        ]
+        ],
+        "sold_price": 2000,
+        "sold_date": "2026-12-07",
+        "fees": null,
+        "net_profit": null
       },
-      "sold_price": "",
-      "sold_date": "",
+      "sold_price": 2000.0,
+      "sold_date": "2026-12-07",
       "cert": "75510176",
       "sale_costs": null,
       "my_sales": [
@@ -88078,7 +88097,7 @@
           "n": ""
         }
       ],
-      "prev_price": "",
+      "prev_price": 617.97,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89272,7 +89291,7 @@
           "n": ""
         }
       ],
-      "prev_price": 100.0,
+      "prev_price": "",
       "price_series": [
         {
           "d": "2026-11-07",

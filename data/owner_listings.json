@@ -7,8 +7,8 @@
       "url": "https://www.ebay.com/itm/336866450901",
       "asking_price": 2500,
       "currency": "USD",
-      "status": "listed",
-      "confirmed_at": "2026-10-27T20:16:35-04:00",
+      "status": "sold_paid",
+      "confirmed_at": "2026-12-07T21:25:23-05:00",
       "best_offer": true,
       "best_offer_source": "owner_statement",
       "events": [
@@ -20,8 +20,22 @@
           "price": 2500,
           "currency": "USD",
           "source": "ebay_listing_confirmation_email"
+        },
+        {
+          "event_id": "336866450901:sold_paid:2026-12-07T21:25:23-05:00",
+          "type": "sold_paid",
+          "occurred_at": "2026-12-07T21:25:23-05:00",
+          "item_id": "336866450901",
+          "price": 2000,
+          "currency": "USD",
+          "source": "ebay_sale_confirmation_email",
+          "time_note": "eBay notification time; exact transaction time not stated (email date shown as Dec 07, 2026). The sale email shows no item ID; its shortened title ('2022 Certified Brock Purdy Rookie Auto Mirror Teal ...') matches this listing and CARD-0032 is the only Purdy in inventory. Authenticity Guarantee: ship to authenticator by Dec 10, 2026."
         }
-      ]
+      ],
+      "sold_price": 2000,
+      "sold_date": "2026-12-07",
+      "fees": null,
+      "net_profit": null
     },
     "CARD-0021": {
       "item_id": "336866460070",
