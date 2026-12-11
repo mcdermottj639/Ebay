@@ -21,6 +21,10 @@
     "CARD-0036": {
       "label": 6.79,
       "label_source": "eBay 'Your shipping label is ready' email, 2026-11-29 ET, FedEx Ground Economy"
+    },
+    "CARD-0032": {
+      "label": 46.05,
+      "label_source": "eBay 'Your shipping label is ready' email, 2026-12-10 ET, FedEx Ground to the authenticator (total charged: $11.95 shipping + $24.71 declared value coverage + $9.39 signature)"
     }
   }
 }
