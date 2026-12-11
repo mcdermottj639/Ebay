@@ -30,11 +30,22 @@
           "currency": "USD",
           "source": "ebay_sale_confirmation_email",
           "time_note": "eBay notification time; exact transaction time not stated (email date shown as Dec 07, 2026). The sale email shows no item ID; its shortened title ('2022 Certified Brock Purdy Rookie Auto Mirror Teal ...') matches this listing and CARD-0032 is the only Purdy in inventory. Authenticity Guarantee: ship to authenticator by Dec 10, 2026."
+        },
+        {
+          "event_id": "336866450901:shipping_label_purchased:2026-12-10T17:33:12-05:00",
+          "type": "shipping_label_purchased",
+          "occurred_at": "2026-12-10T17:33:12-05:00",
+          "item_id": "336866450901",
+          "price": 46.05,
+          "currency": "USD",
+          "source": "ebay_shipping_label_confirmation_email",
+          "note": "FedEx Ground to the Authenticity Guarantee authenticator; total charged $46.05 = FedEx Ground $11.95 + declared value coverage $24.71 + signature $9.39 (eBay email, notification time). Label creation is not carrier acceptance; ship by Dec 11. Whether eBay later reimburses any of it is unknown; authentication, fees, payout and delivery unknown."
         }
       ],
       "sold_price": 2000,
       "sold_date": "2026-12-07",
       "fees": null,
+      "outbound_shipping": 46.05,
       "net_profit": null
     },
     "CARD-0021": {
