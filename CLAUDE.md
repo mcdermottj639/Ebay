@@ -8,6 +8,16 @@ eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and
 sends card photos; Claude does the rest (cataloging, pricing, drafting,
 listing, deal-finding). Python 3, standard-library-first, no framework.
 
+## $10 minimum move - v75, December 11, 2026 (Claude)
+Jack (tested first in the Card Vault LAB copy Dec 11, 320/390/Duo passed): a card counts as a
+Top riser / Top faller only if its saved value moved $10 or more in the selected period.
+- `MIN_MOVE = 10` and `bigMove(m)` in `docs/app.js`. Used by the Today leader tiles, `moverCards()`
+  (so the Results "Value moves" panel and the "Value" items in the Latest ticker).
+- No qualifying card: the tile says "No rise of $10 or more" / "No drop of $10 or more" and
+  "N cards rose/fell by less than $10".
+- Not changed: the Rising/Falling/Unchanged/Needs history filter counts (`movement.js` untouched).
+- Release markers v75 (app.js, index.html, sw.js, data.json `app_version`; sw cache test updated).
+
 ## Apple size minimums - v74, December 2, 2026 (Claude)
 Jack approved applying Apple HIG minimums (text >= 11pt, tap targets >= 44pt) to the live app.
 - Every live `font-size` under 11px in `docs/vault.css` is now 11px (45 declarations, incl. `font:`
