@@ -80,6 +80,14 @@
     if (pts.length < 2) return { svg: "", points: [], w: W, h: H };
     var vals = pts.map(function (p) { return p.v; });
     var tk = ticks(o.zero ? Math.min(0, Math.min.apply(null, vals)) : Math.min.apply(null, vals), Math.max.apply(null, vals), o.ticks || 3);
+    // Phase 3 (v76): if short labels repeat (e.g. $1K x3), show whole dollars and widen the label gutter
+    var fmt = o.tickFmt || compact;
+    var tl = tk.values.map(function (val) { return fmt(val); });
+    if (tl.some(function (t, i) { return tl.indexOf(t) !== i; })) {
+      fmt = function (val) { return (val < 0 ? "\u2212$" : "$") + Math.round(Math.abs(val)).toLocaleString("en-US"); };
+      var wide = Math.max.apply(null, tk.values.map(function (val) { return fmt(val).length; }));
+      L = Math.max(L, 12 + wide * 7);
+    }
     var t0 = pts[0].t, t1 = pts[pts.length - 1].t;
     if (t1 === t0) t1 = t0 + DAY;
     var X = function (t) { return L + (W - L - R) * (t - t0) / (t1 - t0); };
@@ -87,7 +95,6 @@
     var gid = o.id || nextId("area");
     var line = pts.map(function (p, i) { return (i ? "L" : "M") + fix(X(p.t)) + " " + fix(Y(p.v)); }).join(" ");
     var area = line + " L" + fix(X(t1)) + " " + (H - B) + " L" + fix(X(t0)) + " " + (H - B) + " Z";
-    var fmt = o.tickFmt || compact;
     var grid = tk.values.map(function (val) {
       var y = fix(Y(val));
       return '<line class="ch-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/>' +

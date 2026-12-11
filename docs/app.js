@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v75";
+  var APP_VERSION = "v76";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -557,6 +557,7 @@
     var photos = held.filter(function (c) { return !!c.image; }).sort(function (a, b) { return (Selling.reference(b) || 0) - (Selling.reference(a) || 0); }).slice(0, 3);
     var sec = el('<section class="value-overview" aria-label="Collection value movement"><div class="value-overview-top"><button class="vault-total" type="button" aria-label="Open collection value breakdown"><span class="eyebrow">YOUR COLLECTION</span><strong>' + money0(total) + '</strong><span>' + held.length + ' items · saved value ' + icon("chevron") + '</span></button><div class="vault-photo-stack" aria-label="Featured cards"></div></div><div class="value-overview-chart"><div class="movement-heading"><div><span class="movement-title">Saved value change</span><div class="movement-result ' + dir + '"><strong>' + (p.available ? movePct(p.pct) : "—") + '</strong><span>' + (p.available ? moveMoney(p.delta) : "Needs comparable history") + '</span></div></div><div class="period-slot"></div></div></div><div class="movement-foot"></div></section>');
     sec.querySelector('.vault-total').onclick = openVaultBreakdown;
+    heroSold(sec);
     photos.forEach(function (c) {
       var b = el('<button type="button" data-sku="' + esc(c.sku) + '" aria-label="Open ' + esc(c.player) + ' card">' + thumb(c) + '</button>');
       b.onclick = function () { openModal(c); }; sec.querySelector('.vault-photo-stack').appendChild(b);
@@ -582,6 +583,7 @@
     var p = Movement.portfolio(heldCards(), state.valuePeriod);
     var sec = el('<section class="movement-leaders" aria-label="Rising and falling cards"></section>');
     function big(list) { return list.filter(function (e) { return bigMove(e.movement); }); }
+    if (!big(p.risers).length && !big(p.fallers).length) return quietMovers(sec, p);
     [["up", "Top riser", big(p.risers), p.risers], ["down", "Top faller", big(p.fallers), p.fallers]].forEach(function (v) {
       var e = v[2][0];
       if (!e) {
@@ -630,12 +632,12 @@
   }
   function slabTile(c) {
     var ref = Selling.reference(c), o = c.owner_listing || {}, listed = Selling.listed(c), m = cardMovement(c);
-    var b = el('<button class="slab-tile movement-tile" type="button" data-sku="' + esc(c.sku) + '" aria-label="' + esc((c.player || "Card") + ", " + (ref == null ? "no saved value" : displayPrice(ref)) + ', ' + (m.available ? movePct(m.pct) + ' in ' + state.valuePeriod : movementGap(m))) + '"><span class="slab-stage">' + slab(c) + (!c.image ? '<span class="photo-needed">Photo needed</span>' : '') + '</span><span class="tile-meta"><span class="tile-name">' + esc(c.player) + '</span><span class="tile-set">' + esc(subline(c)) + '</span><span class="tile-grade">' + esc(c.graded ? c.grader + ' ' + c.grade : c.is_merch ? 'Memorabilia' : 'Raw') + (c.serial_run ? ' · /' + esc(c.serial_run) : '') + '</span><span class="tile-money"><b>' + displayPrice(ref) + '</b></span>' + movementHtml(m, true) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span>' + (listed ? '<span class="tile-flag">On eBay' + (o.asking_price ? ' · ' + money0(o.asking_price) : '') + '</span>' : '') + '</span></button>');
+    var b = el('<button class="slab-tile movement-tile" type="button" data-sku="' + esc(c.sku) + '" aria-label="' + esc((c.player || "Card") + ", " + (ref == null ? "no saved value" : displayPrice(ref)) + ', ' + (m.available ? movePct(m.pct) + ' in ' + state.valuePeriod : movementGap(m))) + '"><span class="slab-stage">' + slab(c) + (!c.image ? '<span class="photo-needed">Photo needed</span>' : '') + '</span><span class="tile-meta"><span class="tile-name">' + esc(c.player) + '</span><span class="tile-set">' + esc(subline(c)) + '</span><span class="tile-grade">' + esc(c.graded ? c.grader + ' ' + c.grade : c.is_merch ? 'Memorabilia' : 'Raw') + (c.serial_run ? ' · /' + esc(c.serial_run) : '') + '</span><span class="tile-money"><b>' + displayPrice(ref) + '</b></span>' + movementHtml(m, true) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span>' + (listed ? '<span class="tile-flag">On eBay' + (o.asking_price ? ' · ' + money0(o.asking_price) : '') + askChip(c) + '</span>' : '') + '</span></button>');
     b.onclick = function () { openModal(c); }; return b;
   }
   function cardRow(c) {
     var ref = Selling.reference(c), m = cardMovement(c);
-    var b = el('<button class="card-row movement-row" type="button" data-sku="' + esc(c.sku) + '">' + slab(c, "sm") + '<span class="row-main"><b>' + esc(c.player) + '</b><small>' + esc(subline(c)) + '</small>' + badges(c) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span></span><span class="row-money"><b>' + displayPrice(ref) + '</b>' + movementHtml(m, true) + '</span></button>');
+    var b = el('<button class="card-row movement-row" type="button" data-sku="' + esc(c.sku) + '">' + slab(c, "sm") + '<span class="row-main"><b>' + esc(c.player) + '</b><small>' + esc(subline(c)) + '</small>' + badges(c) + askChip(c) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span></span><span class="row-money"><b>' + displayPrice(ref) + '</b>' + movementHtml(m, true) + '</span></button>');
     b.onclick = function () { openModal(c); }; return b;
   }
 
@@ -903,10 +905,76 @@
       var cst = Selling.cost(c), pr = cst == null ? null : num(c.sold_price) - cst;
       var row = el('<button class="sale-row" type="button">' + thumb(c) + "<span><b>" + esc(c.player) + "</b><small>" + esc(savedDate(c.sold_date)) + '</small></span><span class="row-money"><b>' + money0(c.sold_price) + "</b><small>" + netLine(c, pr) + "</small></span></button>");
       row.onclick = function () { openModal(c); };
+      keptBar(row, c, pr);
       p.appendChild(row);
     });
     sec.appendChild(p);
     return sec;
+  }
+  // ---------- Phase 3 (Jack, Dec 11 2026; tested first in the Card Vault LAB copy). Display only:
+  // every figure below comes from the app's own functions (Selling.results / moneySplit / saleBreakdown,
+  // Movement.portfolio, saved values, asks). No number or rule changes.
+  // Today hero shows "In the vault" beside "Sold so far" (the same figures as the Sold so far card).
+  function heroSold(sec) {
+    if (state.tab !== "today") return;
+    if (!state.data.cards.some(function (c) { return c.sold; })) return;
+    var r = Selling.results(state.data.cards), m = Selling.moneySplit(state.data.cards, salePolicy());
+    if (!(r.revenue > 0)) return;
+    var top = sec.querySelector('.value-overview-top'), vt = top && top.querySelector('.vault-total');
+    if (!vt) return;
+    var profit = null, label = "", neg = false;
+    if (m && m.net != null) { neg = m.net < 0; profit = (neg ? "−≈" : "≈") + money0(Math.abs(m.net)); label = "net profit, est."; }
+    else if (r.gross != null) { neg = r.gross < 0; profit = (neg ? "−" : "+") + money0(Math.abs(r.gross)); label = "gross profit"; }
+    var pair = el('<div class="hero-pair"></div>');
+    top.insertBefore(pair, vt); pair.appendChild(vt);
+    var eb = vt.querySelector('.eyebrow'); if (eb) eb.textContent = "IN THE VAULT";
+    var b = el('<button class="vault-total hero-sold" type="button" aria-label="' + esc("Sold so far " + money0(r.revenue) + (profit ? ", " + profit + " " + label : "") + ". Go to the Sold so far card") + '"><span class="eyebrow">SOLD SO FAR</span><strong>' + money0(r.revenue) + '</strong><span><span class="hero-sub">' +
+      (profit ? '<b class="' + (neg ? "down-text" : "up-text") + '">' + profit + '</b> ' + label : r.sold + (r.sold === 1 ? " sale" : " sales")) + '</span>' + icon("chevron") + '</span></button>');
+    b.onclick = goSold;
+    pair.appendChild(b);
+    sec.classList.add('has-sold');
+  }
+  function goSold() {
+    var s = document.querySelector('#view .sold-section');
+    if (!s) { setTab("value"); return; }
+    var mh = document.getElementById('masthead'), off = mh && getComputedStyle(mh).position === 'sticky' ? mh.getBoundingClientRect().height : 0;
+    window.scrollTo({ top: window.scrollY + s.getBoundingClientRect().top - off - 10, behavior: "smooth" });
+    var panel = s.querySelector('.sold-panel') || s;
+    panel.classList.remove('sold-flash'); void panel.offsetWidth; panel.classList.add('sold-flash');
+  }
+  // While neither Top riser nor Top faller has a move of MIN_MOVE dollars or more, one short line
+  // replaces the two empty boxes. The boxes come back by themselves once a card moves that much.
+  function quietMovers(sec, p) {
+    var nu = p.risers.length, nd = p.fallers.length;
+    var when = ({ "1W": "this week", "1M": "this month", "3M": "in the last 3 months", "1Y": "this year", "ALL": "in the available history" })[state.valuePeriod] || "";
+    sec.classList.add('one-line');
+    var line = el('<div class="movers-line" role="group" aria-label="Top riser and Top faller, ' + esc(state.valuePeriod) + '"><span class="leader-label">Top riser · Top faller · ' + esc(state.valuePeriod) + '</span><b>No card moved $' + MIN_MOVE + ' or more' + (when ? ' ' + when : '') + '</b><span class="movers-pills">' + (nu || nd ? '<small>Under $' + MIN_MOVE + ':</small>' : '<small>For the available comparison window</small>') + '</span></div>');
+    var pills = line.querySelector('.movers-pills');
+    [["up", "▲ ", nu, "rose"], ["down", "▼ ", nd, "fell"]].forEach(function (v) {
+      if (!v[2]) return;
+      var b = el('<button type="button" class="movers-pill ' + v[0] + '" aria-label="Show the ' + v[2] + (v[2] === 1 ? ' card that ' : ' cards that ') + v[3] + ' by less than $' + MIN_MOVE + '">' + v[1] + v[2] + ' ' + v[3] + '</button>');
+      b.onclick = function () { setMovementFilter(v[0]); };
+      pills.appendChild(b);
+    });
+    sec.appendChild(line);
+    return sec;
+  }
+  // "ask +X%" chip on a listed card that has both a saved value and an eBay ask: (ask − value) ÷ value.
+  function askChip(c) {
+    if (!c || c.sold || !Selling.listed(c)) return "";
+    var ask = Selling.amount((c.owner_listing || {}).asking_price), ref = Selling.reference(c);
+    if (ask == null || !(ref > 0)) return "";
+    var pct = Math.round((ask - ref) / ref * 100);
+    return '<span class="ask-chip ' + (pct > 0 ? "up" : pct < 0 ? "down" : "flat") + '" title="' + esc("eBay ask " + money0(ask) + " vs saved value " + displayPrice(ref)) + '">ask ' + (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + '%</span>';
+  }
+  // A thin bar per sale in Sold so far = the app's net estimate ÷ sale price; a loss shows in red.
+  function keptBar(row, c, pr) {
+    var n = pr == null ? null : netOf(c), price = Selling.amount(c.sold_price);
+    if (n == null || !(price > 0)) return;
+    var pct = Math.min(100, Math.round(Math.abs(n) / price * 100)), loss = n < 0;
+    if (loss) { var sm = row.querySelector('.row-money small'); if (sm) { sm.className = 'down-text kept-loss'; sm.textContent = '−' + money0(Math.abs(n)) + ' after costs'; } }
+    row.classList.add('kept-row');
+    row.appendChild(el('<span class="sale-kept' + (loss ? ' loss' : '') + '" role="img" aria-label="' + esc(loss ? "Lost about " + money0(Math.abs(n)) + " after costs, " + pct + "% of the sale price" : "Kept about " + money0(n) + ", " + pct + "% of the sale price") + '"><span class="sale-kept-tr"><i style="width:' + pct + '%"></i></span><small>' + (loss ? '−' + pct + '%' : pct + '% kept') + '</small></span>'));
   }
   function viewToday() {
     var w = el('<div class="view today"></div>');
@@ -1020,7 +1088,7 @@
     var c = item.card, p = item.plan, o = c.owner_listing || {}, ask = Selling.listed(c) ? Selling.amount(o.asking_price) : null;
     var offer = (workspace.plans[c.sku] || {}).offer, emailOffer = offer ? null : Selling.liveOffer(c), offerAmt = offer ? Selling.amount(offer.amount) : emailOffer ? emailOffer.amount : null;
     var ml = miniLadder(c, ask);
-    var row = el('<article class="review-card"><span class="review-photo">' + slab(c, "sm") + '</span><div class="review-top"><h3>' + esc(c.player) + '</h3><span class="row-money"><b>' + displayPrice(offerAmt != null ? offerAmt : Selling.reference(c)) + "</b><small>" + esc(offerAmt != null ? (emailOffer ? "eBay offer" : "Private offer") : referenceLabel(c)) + '</small></span></div><p class="card-spec">' + esc(subline(c)) + '</p><div class="review-meta"><span class="signal ' + p.tone + '">' + esc(p.label) + "</span>" + (ask != null ? '<span class="signal green">Ask ' + money0(ask) + "</span>" : "") + "</div>" + (ml ? '<div class="review-viz">' + ml + "</div>" : "") + '<p class="review-reason">' + esc(p.reason) + '</p>' + (offer ? "" : builtPlanBlock(c)) + '<div class="review-buttons"><button class="button small" type="button">Plan this card</button><button class="text-button" type="button" data-details>Card details</button></div></article>');
+    var row = el('<article class="review-card"><span class="review-photo">' + slab(c, "sm") + '</span><div class="review-top"><h3>' + esc(c.player) + '</h3><span class="row-money"><b>' + displayPrice(offerAmt != null ? offerAmt : Selling.reference(c)) + "</b><small>" + esc(offerAmt != null ? (emailOffer ? "eBay offer" : "Private offer") : referenceLabel(c)) + '</small></span></div><p class="card-spec">' + esc(subline(c)) + '</p><div class="review-meta"><span class="signal ' + p.tone + '">' + esc(p.label) + "</span>" + (ask != null ? '<span class="signal green">Ask ' + money0(ask) + "</span>" + askChip(c) : "") + "</div>" + (ml ? '<div class="review-viz">' + ml + "</div>" : "") + '<p class="review-reason">' + esc(p.reason) + '</p>' + (offer ? "" : builtPlanBlock(c)) + '<div class="review-buttons"><button class="button small" type="button">Plan this card</button><button class="text-button" type="button" data-details>Card details</button></div></article>');
     row.querySelector(".button").onclick = function () { openSellPlan(c); };
     row.querySelector("[data-details]").onclick = function () { openModal(c); };
     return row;

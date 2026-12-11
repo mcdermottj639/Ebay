@@ -8,6 +8,21 @@ eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and
 sends card photos; Claude does the rest (cataloging, pricing, drafting,
 listing, deal-finding). Python 3, standard-library-first, no framework.
 
+## Phase 3 layout - v76, December 11, 2026 (Claude)
+Jack (layout rule Dec 11: numbers up top on first view, detail below; tested first in the Card Vault
+LAB copy). Display only: no number, rule or data change.
+- Today hero: "In the vault" beside "Sold so far" (`heroSold`, same figures as the Sold so far card;
+  tapping it scrolls there). Under 520px the featured photo stack hides while Sold so far shows.
+- Phone (<680px): the count tiles (All/Rising/Falling/Unchanged/Needs history) sit right under the hero,
+  above the period picker and chart; labels may wrap. Wide screens unchanged.
+- Movers: while no card moved `MIN_MOVE` or more, one line (`quietMovers`) replaces the two empty
+  Top riser/faller boxes, with "▲ N rose / ▼ N fell" pills that open those filters.
+- `askChip`: "ask +X%" on listed cards with a saved value (tile, row, sell review): (ask - value) / value.
+- `keptBar`: a thin bar per sale in Sold so far = `netOf` / sale price; a loss shows in red.
+- `charts.js`: when compact y labels repeat (e.g. $1K x3), whole dollars and a wider gutter.
+- Release markers v76 (app.js, index.html, sw.js, data.json `app_version`; sw cache test updated).
+- Not verified: a physical iPhone Duo. The LAB's Duo Book page split is not part of the real app.
+
 ## $10 minimum move - v75, December 11, 2026 (Claude)
 Jack (tested first in the Card Vault LAB copy Dec 11, 320/390/Duo passed): a card counts as a
 Top riser / Top faller only if its saved value moved $10 or more in the selected period.
