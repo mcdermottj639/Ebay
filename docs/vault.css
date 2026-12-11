@@ -1286,3 +1286,69 @@ details.dsec[open] > summary { margin-bottom: 12px; }
 .comp::after { content: ""; position: absolute; inset: -3px 0; }
 .cost-gap-list button { position: relative; }
 .cost-gap-list button::after { content: ""; position: absolute; inset: -3px 0; }
+
+/* ---------- Phase 3, v76 (Jack, Dec 11 2026: numbers up top on first view, detail below) ----------
+   Tested first in the Card Vault LAB copy. Display only, no number changes.
+   Phone: the count tiles (All, Rising, Falling, Unchanged, Needs history) move up right under the
+   collection value, above the period picker and chart; "How changes are measured" stays last.
+   The wide-screen two-column card is left as it is. */
+@media (max-width: 679px) {
+  .value-overview { display: flex; flex-direction: column; }
+  .value-overview > .value-overview-top { order: 1; }
+  .value-overview > .movement-foot { display: contents; }
+  .value-overview .movement-filters { order: 2; padding: 2px 14px 10px; }
+  .value-overview > .value-overview-chart { order: 3; border-top: 1px solid var(--hair); padding-top: 8px; }
+  .value-overview .movement-method { order: 4; padding: 0 14px 10px; }
+}
+/* compact count tiles so the chart still starts high on a phone */
+@media (max-width: 520px) {
+  .value-overview .movement-filter { padding: 6px 3px; min-height: 0; }
+  .value-overview .movement-filter span { white-space: normal; text-align: center; line-height: 1.15; }
+  .value-overview .movement-filter b, .value-overview .movement-filter.up b, .value-overview .movement-filter.down b { font-size: 19px; line-height: 1.15; }
+}
+/* the two coverage lines under the chart sit closer */
+.value-overview .movement-coverage { margin: 2px 0 0; line-height: 1.35; }
+
+/* In the vault | Sold so far, side by side in the Today hero */
+.hero-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; flex: 1 1 auto; min-width: 0; align-self: stretch; }
+.hero-pair > .vault-total { container-type: inline-size; min-width: 0; width: 100%; cursor: pointer; }
+.hero-pair > .vault-total strong { font-size: clamp(24px, 23cqi, 44px) !important; white-space: nowrap; }
+.hero-pair > .vault-total > span:last-child { display: block; line-height: 1.3; font-size: 11.5px; }
+.hero-pair > .vault-total > span:last-child .cv-icon { display: inline-block; vertical-align: -3px; width: 14px; height: 14px; }
+.hero-pair > .hero-sold { padding-left: 12px; border-left: 1px solid var(--hair); }
+.hero-sub { min-width: 0; }
+.hero-sub b { font-weight: 800; }
+@media (max-width: 520px) {
+  .value-overview.has-sold .vault-photo-stack { display: none; } /* the same top cards stay in Top of the vault below */
+}
+@media (min-width: 680px) {
+  .value-overview.has-sold .value-overview-top .hero-pair { width: 100%; }
+}
+@keyframes soldFlash { 0% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0); } 25% { box-shadow: 0 0 0 3px rgba(233, 196, 106, .75); } 100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0); } }
+.sold-flash { animation: soldFlash 1.6s ease-out 1; }
+/* one movers line while no card moved $10+ */
+.movement-leaders.one-line { display: block; }
+.movers-line { display: flex; flex-direction: column; gap: 5px; padding: 11px 13px; border: 1px solid var(--hair); border-radius: 15px; background: var(--ink-2); }
+.movers-line > b { font: 800 14px/1.25 var(--font-ui); color: var(--text); }
+.movers-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.movers-pills small { font-size: 12px; color: var(--muted); }
+.movers-pill { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--hair); background: none; font: 800 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; position: relative; }
+.movers-pill::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.movers-pill.up { color: var(--up); border-color: color-mix(in srgb, var(--up) 40%, transparent); background: color-mix(in srgb, var(--up) 10%, transparent); }
+.movers-pill.down { color: var(--down); border-color: color-mix(in srgb, var(--down) 40%, transparent); background: color-mix(in srgb, var(--down) 10%, transparent); }
+/* ask vs value chip */
+.ask-chip { display: inline-flex; align-items: center; flex: none; margin-left: 6px; padding: 2px 7px; border-radius: 999px; font: 800 11px/1.25 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: middle; color: var(--text-2); background: color-mix(in srgb, var(--text-2) 12%, transparent); }
+.ask-chip.up { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
+.ask-chip.down { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+.tile-flag .ask-chip { margin-left: 0; }
+.tile-flag { flex-wrap: wrap; row-gap: 3px; }
+.row-main .ask-chip { margin: 3px 0 0; width: max-content; }
+/* what each sale kept */
+.sale-row.kept-row { row-gap: 6px; }
+.sale-kept { grid-column: 2 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: -2px; }
+.sale-kept-tr { flex: 1 1 auto; height: 5px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+.sale-kept-tr i { display: block; height: 100%; border-radius: 3px; background: var(--up); }
+.sale-kept.loss .sale-kept-tr i { background: var(--down); }
+.sale-row .sale-kept small { flex: none; font: 800 11px/1 var(--font-ui); color: var(--up); font-variant-numeric: tabular-nums; }
+.sale-row .sale-kept.loss small { color: var(--down); }
+.sale-row .row-money small.kept-loss { color: var(--down); font-weight: 700; }
