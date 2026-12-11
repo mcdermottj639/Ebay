@@ -35,17 +35,17 @@ async function activateWithCacheNames(names) {
 
 test('Card Vault activation only removes its own stale versioned caches', async () => {
   const { deleted, claimed } = await activateWithCacheNames([
-    'card-vault-v72', 'card-vault-v73', 'card-vault-v74',
+    'card-vault-v73', 'card-vault-v74', 'card-vault-v75',
     'card-vault-fonts', 'sportshub-v392', 'caddiehq-v297',
     'portfolio-v217', 'some-other-cache', 'card-vault-unrelated'
   ]);
-  assert.deepEqual(deleted, ['card-vault-v72', 'card-vault-v73']);
+  assert.deepEqual(deleted, ['card-vault-v73', 'card-vault-v74']);
   assert.equal(claimed, true);
 });
 
 test('Card Vault keeps font, other-app, and current version caches', async () => {
   const { deleted } = await activateWithCacheNames([
-    'card-vault-v74', 'card-vault-fonts', 'sportshub-v392', 'user-cache'
+    'card-vault-v75', 'card-vault-fonts', 'sportshub-v392', 'user-cache'
   ]);
   assert.deepEqual(deleted, []);
 });

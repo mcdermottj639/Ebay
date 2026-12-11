@@ -7,10 +7,10 @@
    Google Fonts are kept in their own cache so the vault keeps its type
    offline; that cache survives version bumps. */
 
-var CACHE = "card-vault-v74";
+var CACHE = "card-vault-v75";
 var FONT_CACHE = "card-vault-fonts";
-var SHELL = ["./", "./index.html", "./vault.css?v=74", "./selling.js?v=74", "./charts.js?v=74",
-             "./buying.js?v=74", "./movement.js?v=74", "./app.js?v=74", "./manifest.webmanifest?v=74", "./icon.svg?v=74"];
+var SHELL = ["./", "./index.html", "./vault.css?v=75", "./selling.js?v=75", "./charts.js?v=75",
+             "./buying.js?v=75", "./movement.js?v=75", "./app.js?v=75", "./manifest.webmanifest?v=75", "./icon.svg?v=75"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

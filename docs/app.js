@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v74";
+  var APP_VERSION = "v75";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -360,9 +360,14 @@
     if (c.is_merch) return [c.item_type, c.team].filter(Boolean).join(", ") || "Memorabilia";
     return String(c.line || "").replace(/^(\d{4}) Panini /, "$1 ");
   }
+  // A saved value must move at least this many dollars in the selected
+  // period to count as a riser/faller on Today, in Value moves and on the
+  // ticker. The Rising/Falling/Unchanged filter counts do not use it.
+  var MIN_MOVE = 10;
+  function bigMove(m) { return !!(m && m.available && m.direction !== "flat" && Math.abs(m.delta) >= MIN_MOVE); }
   function moverCards() {
     return heldCards().filter(function (c) {
-      var m=cardMovement(c);return m.available&&m.direction!=="flat";
+      return bigMove(cardMovement(c));
     }).sort(function (a, b) {
       return Math.abs(cardMovement(b).pct)-Math.abs(cardMovement(a).pct);
     });
@@ -576,9 +581,14 @@
   function movementLeaders() {
     var p = Movement.portfolio(heldCards(), state.valuePeriod);
     var sec = el('<section class="movement-leaders" aria-label="Rising and falling cards"></section>');
-    [["up", "Top riser", p.risers[0]], ["down", "Top faller", p.fallers[0]]].forEach(function (v) {
-      var e = v[2];
-      if (!e) { sec.appendChild(el('<div class="leader-card quiet"><span class="leader-label">' + v[1] + ' · ' + esc(state.valuePeriod) + '</span><b>No ' + (v[0] === 'up' ? 'rising' : 'falling') + ' values recorded</b><small>For the available comparison window</small></div>')); return; }
+    function big(list) { return list.filter(function (e) { return bigMove(e.movement); }); }
+    [["up", "Top riser", big(p.risers), p.risers], ["down", "Top faller", big(p.fallers), p.fallers]].forEach(function (v) {
+      var e = v[2][0];
+      if (!e) {
+        var small = v[3].length - v[2].length, up = v[0] === 'up';
+        sec.appendChild(el('<div class="leader-card quiet"><span class="leader-label">' + v[1] + ' · ' + esc(state.valuePeriod) + '</span><b>No ' + (up ? 'rise' : 'drop') + ' of $' + MIN_MOVE + ' or more</b><small>' + small + (small === 1 ? ' card ' : ' cards ') + (up ? 'rose' : 'fell') + ' by less than $' + MIN_MOVE + '</small></div>'));
+        return;
+      }
       var c = e.card, m = e.movement;
       var b = el('<button class="leader-card ' + v[0] + '" type="button" aria-label="Open ' + esc(c.player) + ', ' + movePct(m.pct) + ' saved value change"><span class="leader-label">' + v[1] + ' · ' + esc(state.valuePeriod) + '</span><span class="leader-main">' + thumb(c) + '<span><b>' + esc(c.player) + '</b><strong>' + moveArrow(m) + movePct(m.pct) + '</strong><small>' + moveMoney(m.delta) + ' · ' + displayPrice(Selling.reference(c)) + ' value</small></span></span><span class="leader-chart">' + Charts.sparkline(m.points, 180, 30, { area: true, time: true, direction: m.direction }) + '<small>' + esc(moveStamp(m)) + '</small></span></button>');
       b.dataset.sku=c.sku;b.onclick = function () { openModal(c); }; sec.appendChild(b);
