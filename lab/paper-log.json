@@ -1,0 +1,227 @@
+{
+ "schema": 1,
+ "entries": [
+  {
+   "sku": "CARD-0001",
+   "date": "2026-12-14",
+   "value": 6.99,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0002",
+   "date": "2026-12-14",
+   "value": 1.56,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0003",
+   "date": "2026-12-14",
+   "value": 2.45,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0004",
+   "date": "2026-12-14",
+   "value": 1.51,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0005",
+   "date": "2026-12-14",
+   "value": 1.75,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0006",
+   "date": "2026-12-14",
+   "value": 1.98,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0007",
+   "date": "2026-12-14",
+   "value": 1.37,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0008",
+   "date": "2026-12-14",
+   "value": 1.39,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0009",
+   "date": "2026-12-14",
+   "value": 6.38,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0010",
+   "date": "2026-12-14",
+   "value": 1.75,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0011",
+   "date": "2026-12-14",
+   "value": 12.99,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0012",
+   "date": "2026-12-14",
+   "value": 9.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0013",
+   "date": "2026-12-14",
+   "value": 59.99,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0014",
+   "date": "2026-12-14",
+   "value": 49.99,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0015",
+   "date": "2026-12-14",
+   "value": 52.79,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0016",
+   "date": "2026-12-14",
+   "value": 39.99,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0017",
+   "date": "2026-12-14",
+   "value": 21.99,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0018",
+   "date": "2026-12-14",
+   "value": 19.95,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0019",
+   "date": "2026-12-14",
+   "value": 117.5,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0020",
+   "date": "2026-12-14",
+   "value": 34.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0022",
+   "date": "2026-12-14",
+   "value": 170.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0023",
+   "date": "2026-12-14",
+   "value": 21.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0024",
+   "date": "2026-12-14",
+   "value": 53.0,
+   "ask": 75
+  },
+  {
+   "sku": "CARD-0025",
+   "date": "2026-12-14",
+   "value": 23.95,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0027",
+   "date": "2026-12-14",
+   "value": 12.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0028",
+   "date": "2026-12-14",
+   "value": 69.0,
+   "ask": 100
+  },
+  {
+   "sku": "CARD-0029",
+   "date": "2026-12-14",
+   "value": 232.0,
+   "ask": 300
+  },
+  {
+   "sku": "CARD-0030",
+   "date": "2026-12-14",
+   "value": 96.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0031",
+   "date": "2026-12-14",
+   "value": 29.99,
+   "ask": null
+  },
+  {
+   "sku": "MERCH-0001",
+   "date": "2026-12-14",
+   "value": 220.0,
+   "ask": 200
+  },
+  {
+   "sku": "CARD-0034",
+   "date": "2026-12-14",
+   "value": 185.0,
+   "ask": 240
+  },
+  {
+   "sku": "CARD-0035",
+   "date": "2026-12-14",
+   "value": 167.5,
+   "ask": 150
+  },
+  {
+   "sku": "CARD-0037",
+   "date": "2026-12-14",
+   "value": 49.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0038",
+   "date": "2026-12-14",
+   "value": 15.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0039",
+   "date": "2026-12-14",
+   "value": 25.0,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0040",
+   "date": "2026-12-14",
+   "value": 12.5,
+   "ask": null
+  },
+  {
+   "sku": "CARD-0041",
+   "date": "2026-12-14",
+   "value": 75.0,
+   "ask": 80
+  }
+ ]
+}

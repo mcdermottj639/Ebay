@@ -1,0 +1,78 @@
+"""Paper sell-or-hold log (lab). Append-only snapshots of unsold cards.
+Usage: python3 lab/paper_log.py [YYYY-MM-DD]  (date defaults to today UTC)
+Writes lab/paper-log.json and docs/lab.json. Never touches data/ files."""
+import csv, json, sys, datetime as dt
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+LOG = ROOT / "lab" / "paper-log.json"
+MIN_SHOWN = 30
+
+def sell_net(value, sku, p):
+    """Net of selling costs; mirrors docs/selling.js saleBreakdown (estimates)."""
+    rate = 0.136 if sku.startswith("MERCH-") else p["fee_rate"]
+    base = value * (1 + p["resale_buyer_tax_rate"])
+    fees = round(min(base, p.get("fee_threshold") or 7500) * rate + p["per_order_fee"], 2)
+    label = p["outbound_shipping_premium"] if value > 500 else p["outbound_shipping"]
+    return round(value - fees - label - p["supplies"], 2)
+
+def load_log():
+    return json.loads(LOG.read_text()) if LOG.exists() else {"schema": 1, "entries": []}
+
+def snapshot(log, cards, today):
+    have = {e["sku"] for e in log["entries"]}
+    added = 0
+    for c in cards:
+        if c.get("sold") or c["sku"] in have: continue
+        try: v = float(c.get("asking_price"))
+        except (TypeError, ValueError): continue
+        if v <= 0: continue
+        ol = c.get("owner_listing") or {}
+        ask = ol.get("asking_price") if c.get("listed") else None
+        log["entries"].append({"sku": c["sku"], "date": today, "value": v, "ask": ask})
+        added += 1
+    return added
+
+def grade(log, history, policy, today):
+    t = dt.date.fromisoformat(today)
+    for e in log["entries"]:
+        d0 = dt.date.fromisoformat(e["date"])
+        for n in (30, 90):
+            key = f"g{n}"
+            if key in e or (t - d0).days < n: continue
+            day = (d0 + dt.timedelta(days=n)).isoformat()
+            later = value_at_rows(history, e["sku"], day, e["value"])
+            now, then = sell_net(e["value"], e["sku"], policy), sell_net(later, e["sku"], policy)
+            e[key] = {"later": later, "sell_net": now, "hold_net": then,
+                      "hold_wins": then > now, "graded_on": today}
+
+def value_at_rows(rows, sku, day, fallback):
+    sel = [r for r in rows if r["sku"] == sku and r["date"] <= day and r.get("kind") != "correction"]
+    if not sel: return fallback
+    return float(max(sel, key=lambda r: r["date"])["price"])
+
+def record(log):
+    out = {}
+    for n in (30, 90):
+        g = [e[f"g{n}"] for e in log["entries"] if f"g{n}" in e]
+        w = sum(x["hold_wins"] for x in g)
+        out[str(n)] = {"graded": len(g), "hold_wins": w, "sell_wins": len(g) - w,
+                       "shown": len(g) >= MIN_SHOWN,
+                       "label": f"{w} hold / {len(g)-w} sell" if len(g) >= MIN_SHOWN else f"not shown yet ({len(g)})"}
+    return out
+
+def main(today=None):
+    today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    data = json.loads((ROOT / "docs" / "data.json").read_text())
+    policy = data["radar"]["policy"]
+    history = list(csv.DictReader(open(ROOT / "data" / "price_history.csv")))
+    log = load_log()
+    added = snapshot(log, data["cards"], today)
+    grade(log, history, policy, today)
+    LOG.write_text(json.dumps(log, indent=1) + "\n")
+    (ROOT / "docs" / "lab.json").write_text(json.dumps(
+        {"as_of": today, "snapshots": len(log["entries"]), "record": record(log)}, indent=1) + "\n")
+    return added, log
+
+if __name__ == "__main__":
+    a, l = main(sys.argv[1] if len(sys.argv) > 1 else None)
+    print("added", a, "total", len(l["entries"]), record(l))

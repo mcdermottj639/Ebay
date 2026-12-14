@@ -1,0 +1,20 @@
+{
+ "as_of": "2026-12-14",
+ "snapshots": 37,
+ "record": {
+  "30": {
+   "graded": 0,
+   "hold_wins": 0,
+   "sell_wins": 0,
+   "shown": false,
+   "label": "not shown yet (0)"
+  },
+  "90": {
+   "graded": 0,
+   "hold_wins": 0,
+   "sell_wins": 0,
+   "shown": false,
+   "label": "not shown yet (0)"
+  }
+ }
+}
