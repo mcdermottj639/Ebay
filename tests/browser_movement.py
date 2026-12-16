@@ -101,7 +101,7 @@ try:
                 check(page.locator('.cv-gallery').is_visible() and page.locator('.cv-case-inspector').is_visible(),
                       f'{width}/{theme}/{duo}: both collection panes function')
             page.evaluate('window.scrollTo(0, 350)')
-            page.locator('#view [data-sku="CARD-0019"]').click()
+            page.locator('.cv-gallery [data-sku="CARD-0019"]').click()
             check(page.locator('#modal .detail-title').inner_text() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: selected record opens')
             page.go_back(wait_until='networkidle')
