@@ -100,7 +100,7 @@ try:
             if split in ('book', 'desktop', 'stack'):
                 check(page.locator('.cv-gallery').is_visible() and page.locator('.cv-case-inspector').is_visible(),
                       f'{width}/{theme}/{duo}: both collection panes function')
-            page.evaluate('window.scrollTo(0, 350)')
+            before_scroll = page.evaluate('window.scrollTo(0, 350); window.scrollY')
             page.locator('.cv-gallery [data-sku="CARD-0019"]').click()
             check(page.locator('#modal .detail-title').inner_text() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: selected record opens')
@@ -108,7 +108,7 @@ try:
             page.locator('.modal-wrap.open').wait_for(state='hidden')
             check(page.get_by_label('Search inventory').input_value() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: Back keeps player search')
-            check(page.evaluate('window.scrollY') >= 300,
+            check(abs(page.evaluate('window.scrollY') - before_scroll) <= 1,
                   f'{width}/{theme}/{duo}: Back keeps collection scroll')
             check(page.locator('.value-overview').is_visible(), f'{width}/{theme}: overview renders')
             overflow(page, f'{width}/{theme}: Inventory fits')
