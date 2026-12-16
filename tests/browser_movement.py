@@ -65,14 +65,51 @@ try:
             kwargs['executable_path'] = os.environ['CHROMIUM_PATH']
         browser = pw.chromium.launch(**kwargs)
         # Real catalog: screenshots and full-page layouts in both themes.
-        for width, height, theme in [(320, 740, 'dark'), (390, 844, 'dark'),
-                                     (390, 844, 'light'), (1280, 900, 'dark'),
-                                     (1280, 900, 'light')]:
+        layouts = [(320, 740, 'light', 'auto', 'phone'),
+                   (390, 844, 'dark', 'auto', 'phone'),
+                   (744, 900, 'light', 'book', 'book'),
+                   (744, 900, 'dark', 'book', 'book'),
+                   (744, 900, 'light', 'stack', 'stack'),
+                   (744, 900, 'dark', 'stack', 'stack'),
+                   (1280, 900, 'dark', 'auto', 'desktop'),
+                   (1280, 900, 'light', 'auto', 'desktop')]
+        for width, height, theme, duo, split in layouts:
             page = browser.new_page(viewport={'width': width, 'height': height})
             errors = []
             page.on('pageerror', lambda err: errors.append(str(err)))
-            page.add_init_script("localStorage.setItem('cv-theme-v64'," + json.dumps(theme) + ");")
-            page.goto(base + '#tab=collection', wait_until='networkidle')
+            page.add_init_script("localStorage.setItem('cv-theme-v64'," + json.dumps(theme) + ");" +
+                                 "localStorage.setItem('cv-duo-layout'," + json.dumps(duo) + ");")
+            page.goto(base + '#tab=today', wait_until='networkidle')
+            check(page.locator('html').get_attribute('data-split') == split,
+                  f'{width}/{theme}/{duo}: {split} layout active')
+            page.get_by_role('button', name='Select CJ Stroud CARD-0019', exact=True).click()
+            page.get_by_role('button', name='Player', exact=True).click()
+            profile = page.locator('.ex-club-summary')
+            check('$224.48 saved' in profile.inner_text(), f'{width}/{theme}/{duo}: player total is exact')
+            check('5 held · 0 listed · 5 valued' in profile.inner_text(),
+                  f'{width}/{theme}/{duo}: player coverage is visible')
+            check(page.locator('.clubhouse .ex-front img').get_attribute('src') == './img/CARD-0019.jpg',
+                  f'{width}/{theme}/{duo}: selected original scan stays exact')
+            overflow(page, f'{width}/{theme}/{duo}: Clubhouse fits')
+            page.screenshot(path=str(ARTIFACTS / f'clubhouse-{split}-{width}-{theme}.png'), animations='disabled')
+            page.get_by_role('button', name='View all 5', exact=True).click()
+            check(page.get_by_label('Search inventory').input_value() == 'CJ Stroud',
+                  f'{width}/{theme}/{duo}: grouped route keeps exact search')
+            check(page.locator('#view [data-sku^="CARD-"]').count() == 5,
+                  f'{width}/{theme}/{duo}: grouped route shows five records')
+            if split in ('book', 'desktop', 'stack'):
+                check(page.locator('.cv-gallery').is_visible() and page.locator('.cv-case-inspector').is_visible(),
+                      f'{width}/{theme}/{duo}: both collection panes function')
+            page.evaluate('window.scrollTo(0, 350)')
+            page.locator('#view [data-sku="CARD-0019"]').click()
+            check(page.locator('#modal .detail-title').inner_text() == 'CJ Stroud',
+                  f'{width}/{theme}/{duo}: selected record opens')
+            page.go_back(wait_until='networkidle')
+            page.locator('.modal-wrap.open').wait_for(state='hidden')
+            check(page.get_by_label('Search inventory').input_value() == 'CJ Stroud',
+                  f'{width}/{theme}/{duo}: Back keeps player search')
+            check(page.evaluate('window.scrollY') >= 300,
+                  f'{width}/{theme}/{duo}: Back keeps collection scroll')
             check(page.locator('.value-overview').is_visible(), f'{width}/{theme}: overview renders')
             overflow(page, f'{width}/{theme}: Inventory fits')
             page.screenshot(path=str(ARTIFACTS / f'inventory-{width}-{theme}.png'), animations='disabled')

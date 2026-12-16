@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v77";
+  var APP_VERSION = "v78";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -661,11 +661,11 @@
     });
     return s;
   }
-  function goInventory(filter) {
+  function goInventory(filter, query) {
     caseReset();
     state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventoryTier = "all"; state.inventorySport = "all";
     state.inventoryMovement = "all";
-    state.q = ""; state.bucket = "All";
+    state.q = query || ""; state.bucket = "All";
     if (filter === "listed" || filter === "unlisted") state.inventoryStatus = filter;
     else if (filter === "t1" || filter === "t2" || filter === "t3") state.inventoryTier = filter;
     else if (filter && filter !== "all") state.inventoryType = filter;
@@ -1037,6 +1037,17 @@
     return grid;
   }
   var exhibitSelection='', exhibitMode='case';
+  function exhibitPlayerData(card, cards) {
+    var rows=(cards||[]).filter(function(c){return c && !c.sold && !c.is_merch && c.player===card.player;});
+    var values=rows.map(Selling.reference).filter(function(v){return v!=null;});
+    return {
+      rows:rows,
+      count:rows.length,
+      value:values.length?Selling.round(values.reduce(function(sum,v){return sum+v;},0)):null,
+      valued:values.length,
+      listed:rows.filter(Selling.listed).length
+    };
+  }
   function exhibitStage() {
     var photos=heldCards().filter(c=>c.image && !c.is_merch).sort((a,b)=>Selling.reference(b)-Selling.reference(a));
     if (!photos.length) return null;
@@ -1044,14 +1055,15 @@
     function select(i, focus) {
       var idx=(i+photos.length)%photos.length,c=photos[idx];
       exhibitSelection=c.sku;
-      var player=exhibitMode==='player', colors=teamColors(c.team);
+      var player=exhibitMode==='player', colors=teamColors(c.team), profile=player?exhibitPlayerData(c,heldCards()):null;
       var bio=[c.year,c.team,c.graded?[c.grader,c.grade].join(' '):'Raw',c.serial_run?'/'+c.serial_run:''].filter(Boolean).map(esc).join(' · ');
       var set=[c.set,c.insert||c.parallel,c.card_number?'#'+c.card_number:''].filter(Boolean).map(esc).join(' · ');
       shell.style.setProperty('--club',colors[0]);shell.style.setProperty('--stripe',colors[1]);
       shell.classList.toggle('clubhouse',player);
+      var playerSummary=profile?`<div class="ex-club-summary"><b>${exhibitMoney(profile.value)} saved</b><span>${profile.count} held · ${profile.listed} listed · ${profile.valued} valued</span><button class="ex-player-open" type="button">View all ${profile.count}</button></div>`:'';
       shell.innerHTML=`<div class="ex-selector"><button type="button" aria-pressed="${!player}">Display case</button><button type="button" aria-pressed="${player}">Player</button><small>${idx+1} / ${photos.length}</small></div>
         <div class="ex-scene"><div class="ex-plinth"></div></div>
-        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button type="button">${esc(c.player)}</button><p>${set}</p></div>
+        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button class="ex-player-name" type="button" aria-label="${player?'View every '+profile.count+' '+c.player+' record':'Open '+c.player+' '+c.sku}">${esc(c.player)}</button><p>${set}</p>${playerSummary}</div>
         <div class="ex-paging"></div>
         <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${Selling.reference(c)==null?'Price unknown':exhibitMoney(Selling.reference(c))+' saved'}</button><button type="button">Compare</button></div>`;
       shell.querySelectorAll('.ex-selector button').forEach(function(b,n){b.onclick=function(){exhibitMode=n?'player':'case';select(idx);shell.querySelectorAll('.ex-selector button')[n].focus({preventScroll:true});};});
@@ -1069,7 +1081,8 @@
         b.onclick=()=>select(n,true);paging.appendChild(b);
       });
       if(focus)paging.children[idx].focus({preventScroll:true});
-      shell.querySelector('.ex-bio button').onclick=()=>openModal(c);
+      shell.querySelector('.ex-player-name').onclick=()=>player?goInventory('all',c.player):openModal(c);
+      var playerOpen=shell.querySelector('.ex-player-open');if(playerOpen)playerOpen.onclick=()=>goInventory('all',c.player);
       var actions=shell.querySelectorAll('.ex-footer button');
       actions[0].onclick=()=>caseLens(c);actions[1].onclick=()=>openModal(c);actions[2].onclick=()=>caseCompare(c);
       var start;

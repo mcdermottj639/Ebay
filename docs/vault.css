@@ -1353,7 +1353,7 @@ details.dsec[open] > summary { margin-bottom: 12px; }
 .sale-row .sale-kept.loss small { color: var(--down); }
 .sale-row .row-money small.kept-loss { color: var(--down); font-weight: 700; }
 
-/* v77 • Exhibit, Exchange and Clubhouse */
+/* v78 • Exhibit, Exchange and Clubhouse player profiles */
 @font-face{font-family:DM Sans;src:url(./type/DMSans_400Regular.woff) format('woff');font-weight:400 550;font-display:swap}
 @font-face{font-family:DM Sans;src:url(./type/DMSans_700Bold.woff) format('woff');font-weight:600 1000;font-display:swap}
 @font-face{font-family:Fraunces;src:url(./type/Fraunces_400Regular.woff) format('woff');font-weight:400 500;font-display:swap}
@@ -1479,6 +1479,10 @@ main{max-width:1420px;padding:16px max(15px,env(safe-area-inset-left)) calc(var(
 .clubhouse .ex-bio{position:absolute;top:51%;transform:translateY(-62%);left:5%;width:50%;text-align:left;color:#fff;background:none;z-index:2;padding:0}
 .clubhouse .ex-bio small,.clubhouse .ex-bio p{color:#fff}
 .clubhouse .ex-bio button{font:700 clamp(29px,10cqw,66px)/.97 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;transform:skew(-6deg);text-align:left;margin:9px 0;overflow-wrap:anywhere}
+.clubhouse .ex-club-summary{display:grid;justify-items:start;gap:2px;margin-top:9px;padding-top:8px;border-top:1px solid #ffffff65}
+.clubhouse .ex-club-summary b{font:700 clamp(16px,4.6cqw,22px)/1.1 var(--font-ui)}
+.clubhouse .ex-club-summary span{font:700 11px/1.35 var(--font-ui);color:#fff}
+.clubhouse .ex-club-summary .ex-player-open{min-height:44px;margin:0;color:#fff;font:700 12px/1 var(--font-ui);text-transform:none;transform:none;text-decoration:underline;text-underline-offset:3px}
 .clubhouse .ex-paging{position:relative;background:#0003}
 .clubhouse .ex-paging button:before{background:#fff5}.clubhouse .ex-paging button[aria-pressed=true]:before{background:white}
 .ex-watch,.ex-chart{background:var(--ink-2);border:1px solid var(--hair);padding:12px clamp(12px,4cqw,24px);border-radius:16px;min-width:0}
