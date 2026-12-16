@@ -20,7 +20,10 @@
   function rememberView(){
     if(!state.data||restoringView)return;
     journey.positions[viewKey()]=window.scrollY||0;
+    var gallery=document.querySelector('#view .cv-gallery');
+    if(gallery)journey.positions.gallery=gallery.scrollTop;
     journey.player=caseFilter.player||"";
+    journey.playerFilters=journey.player?Object.assign({},caseFilter):null;
     journey.playerSKU=journey.player?caseSKU:"";
     journey.originSKU=journey.player?exhibitSelection:"";
     journey.tab=state.tab;journey.q=state.q;journey.sellMode=state.sellMode;journey.planFilter=state.planFilter;journey.sellSearch=state.sellSearch||'';
@@ -677,6 +680,7 @@
     state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventoryTier = "all"; state.inventorySport = "all";
     state.inventoryMovement = "all";
     state.q = query || ""; state.bucket = "All";
+    journey.positions.gallery=0;
     if (playerCard) {
       caseFilter.player=playerCard.player;
       caseSelect(playerCard.sku);
@@ -1079,10 +1083,13 @@
       var set=[c.set,c.insert||c.parallel,c.card_number?'#'+c.card_number:''].filter(Boolean).map(esc).join(' · ');
       shell.style.setProperty('--club',colors[0]);shell.style.setProperty('--stripe',colors[1]);
       shell.classList.toggle('clubhouse',player);
+      var playerLabel=player
+        ? 'View '+profile.count+(profile.count===1?' card':' cards')+' for '+c.player
+        : 'Open '+c.player+' '+c.sku;
       var playerSummary=profile?`<div class="ex-club-summary"><b>${exhibitMoney(profile.value)} saved</b><span>${profile.count} held · ${profile.listed} listed · ${profile.valued} valued</span><button class="ex-player-open" type="button">View all ${profile.count}</button></div>`:'';
       shell.innerHTML=`<div class="ex-selector"><button type="button" aria-pressed="${!player}">Display case</button><button type="button" aria-pressed="${player}">Player</button><small>${idx+1} / ${photos.length}</small></div>
         <div class="ex-scene"><div class="ex-plinth"></div></div>
-        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button class="ex-player-name" type="button" aria-label="${player?'View every '+profile.count+' '+c.player+' record':'Open '+c.player+' '+c.sku}">${esc(c.player)}</button><p>${set}</p>${playerSummary}</div>
+        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button class="ex-player-name" type="button" aria-label="${esc(playerLabel)}">${esc(c.player)}</button><p>${set}</p>${playerSummary}</div>
         <div class="ex-paging"></div>
         <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${Selling.reference(c)==null?'Price unknown':exhibitMoney(Selling.reference(c))+' saved'}</button><button type="button">Compare</button></div>`;
       shell.querySelectorAll('.ex-selector button').forEach(function(b,n){b.onclick=function(){exhibitMode=n?'player':'case';select(idx);shell.querySelectorAll('.ex-selector button')[n].focus({preventScroll:true});};});
@@ -2348,7 +2355,7 @@
     var ref = Selling.reference(c), cost = Selling.cost(c), ms = mySold(c), o = c.owner_listing || {}, ask = Selling.listed(c) ? Selling.amount(o.asking_price) : null;
     var lab, big, sub;
     if (c.sold) { lab = "Sold for"; big = money(num(c.sold_price)); sub = c.sold_date ? "On " + savedDate(c.sold_date) : ""; }
-    else { lab = "Saved value"; big = ref ? displayPrice(ref) : "—"; sub = ref ? basisText(c, ms) : "No value yet. Check Product Research."; }
+    else { lab = "Saved value"; big = exhibitMoney(ref); sub = ref != null ? basisText(c, ms) : "No value yet. Check Product Research."; }
     var base = c.sold ? num(c.sold_price) : ref, profit = cost != null && base ? base - cost : null;
     var t1 = '<div class="stat-tile"><span class="st-k">You paid</span>' + (cost != null ? '<span class="st-v">' + money0(cost) + "</span>" + (base ? Charts.meter(Math.min(cost, base), base, { label: "Cost as a share of value" }) + '<span class="st-n">' + Math.round(cost / base * 100) + "% of value</span>" : "") : '<button class="mhadd" id="mhAddCost" type="button">+ Add</button><span class="st-n">Unlocks profit</span>') + "</div>";
     var t2 = '<div class="stat-tile"><span class="st-k">' + "Gross profit" + '</span><span class="st-v ' + (profit == null ? "" : profit >= 0 ? "up" : "down") + '">' + (profit == null ? "—" : (profit >= 0 ? "+" : "−") + money0(Math.abs(profit))) + '</span><span class="st-n">' + (profit == null ? "Needs your cost" : "Before fees & shipping") + "</span></div>";
@@ -2509,6 +2516,10 @@
     pinTicker();
     measureNav();
     var position=restore?Number(journey.positions[viewKey()])||0:0;
+    // In split layouts the collection scrolls inside its own pane. Changing
+    // the period in a detail sheet rebuilds that pane when the sheet closes.
+    var gallery=restore&&v.querySelector('.cv-gallery');
+    if(gallery)gallery.scrollTop=Number(journey.positions.gallery)||0;
     window.scrollTo(0,position);
     requestAnimationFrame(function(){window.scrollTo(0,position);restoringView=false;});
     hydrate(v);
@@ -4018,6 +4029,12 @@
     if(typeof journey.q==='string')state.q=journey.q;
     if(state.q && journey.player===state.q){
       caseFilter.player=journey.player;
+      var filters=journey.playerFilters;
+      if(filters&&filters.player===state.q){
+        ["view","team","year","set","grade"].forEach(function(k){
+          if(typeof filters[k]==="string")caseFilter[k]=filters[k];
+        });
+      }
       caseSelect(journey.playerSKU);
       exhibitSelection=journey.originSKU||'';
       exhibitMode='player';

@@ -102,6 +102,8 @@ try:
             page.get_by_role('button', name='Select CJ Stroud CARD-0019', exact=True).click()
             page.get_by_role('button', name='Player', exact=True).click()
             profile = page.locator('.ex-club-summary')
+            check(page.locator('.ex-player-name').get_attribute('aria-label') == 'View 5 cards for CJ Stroud',
+                  f'{width}/{theme}/{duo}: player action announces the card count')
             check('$224.48 saved' in profile.inner_text(), f'{width}/{theme}/{duo}: player total is exact')
             check('5 held · 0 listed · 5 valued' in profile.inner_text(),
                   f'{width}/{theme}/{duo}: player coverage is visible')
@@ -138,6 +140,8 @@ try:
             selected.click()
             check(page.locator('#modal .detail-title').inner_text() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: selected record opens')
+            check(page.locator('#modal .vb-value .foil-text').inner_text() == '$117.50',
+                  f'{width}/{theme}/{duo}: card detail agrees with player and inventory')
             page.go_back(wait_until='networkidle')
             page.locator('.modal-wrap.open').wait_for(state='hidden')
             page.wait_for_function('(y) => Math.abs(window.scrollY - y) <= 1', arg=before_scroll)
@@ -148,6 +152,24 @@ try:
             check(page.locator('.value-overview').is_visible(), f'{width}/{theme}: overview renders')
             overflow(page, f'{width}/{theme}: Inventory fits')
             page.screenshot(path=str(ARTIFACTS / f'inventory-{width}-{theme}.png'), animations='disabled')
+            if split == 'stack':
+                gallery = page.locator('.cv-gallery')
+                last = gallery.locator('button[data-sku]').last
+                last.click()
+                last.click()
+                pane_y = gallery.evaluate('g => g.scrollTop')
+                check(pane_y > 0, f'{theme}: scrolled the stacked collection pane')
+                page.locator('#modal [data-period="1W"]').click()
+                page.go_back(wait_until='networkidle')
+                page.locator('.modal-wrap.open').wait_for(state='hidden')
+                check(abs(gallery.evaluate('g => g.scrollTop') - pane_y) <= 1 and
+                      last.get_attribute('aria-pressed') == 'true',
+                      f'{theme}: Back after period change keeps selected row and pane scroll')
+                page.get_by_role('button', name='With photos', exact=True).click()
+                page.reload(wait_until='networkidle')
+                check(gallery.locator('button[data-sku]').count() == 1 and
+                      page.get_by_role('button', name='With photos', exact=True).get_attribute('aria-pressed') == 'true',
+                      f'{theme}: reload keeps the player and photo filter together')
             if width == 390 and theme == 'dark':
                 page.get_by_role('button', name='1W', exact=True).click()
                 page.get_by_role('button', name='List', exact=True).click()
@@ -162,7 +184,7 @@ try:
 
         # A player action must not widen to a keyword search on navigation or reload.
         sample = copy.deepcopy(fixture)
-        name = 'Alex Test'
+        name = 'Alex "Rocket" Test'
         scan = next(c['image'] for c in real['cards'] if c.get('image'))
         sample['cards'] = [dict(template, sku=sku, player=player, is_merch=merch,
                                 image=scan if sku=='MATCH' else '', sold=False, my_sales=[],
@@ -175,7 +197,12 @@ try:
         page.on('pageerror', lambda err: errors.append(str(err)))
         page.add_init_script('window.__CARD_DATA__=' + json.dumps(sample) + ';')
         page.goto(base + '#tab=today', wait_until='networkidle')
+        player_name = page.locator('.ex-player-name')
+        check(player_name.get_attribute('aria-label') == f'Open {name} MATCH',
+              'Display case announces the whole nickname and card')
         page.get_by_role('button', name='Player', exact=True).click()
+        check(player_name.get_attribute('aria-label') == f'View 1 card for {name}',
+              'Player action announces the count and whole nickname')
         page.get_by_role('button', name='View all 1', exact=True).click()
         def ids():
             return page.locator('.cv-gallery button[data-sku]').evaluate_all('els=>els.map(el=>el.dataset.sku)')
