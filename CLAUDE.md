@@ -8,6 +8,18 @@ eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and
 sends card photos; Claude does the rest (cataloging, pricing, drafting,
 listing, deal-finding). Python 3, standard-library-first, no framework.
 
+## Public widget feed — December 16, 2026
+- Each `python build_web.py` (including the existing Pages deploy) writes
+  `docs/widget.json` from the same snapshot as `docs/data.json`. Keep it under
+  50,000 UTF-8 bytes. No change to the app version or cache.
+- `src/ebaytools/widget.py` uses the last saved price for held cards worth at
+  least $25, the closest earlier observations to 7 and 30 days back and the
+  larger absolute percentage move for sorting. A single point gives null changes.
+- Listed items include merchandise. The best live offer uses the app's 48-hour
+  fallback when expiry is unknown. Sales use gross revenue, count and first date.
+  No owner costs, profits, buyer details, messages or order identifiers.
+  Run `python -m unittest discover -s tests -p test_widget.py` for the contract.
+
 ## Phase 3 layout - v76, December 11, 2026 (Claude)
 Jack (layout rule Dec 11: numbers up top on first view, detail below; tested first in the Card Vault
 LAB copy). Display only: no number, rule or data change.

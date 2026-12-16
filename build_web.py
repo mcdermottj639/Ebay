@@ -3,6 +3,7 @@
 
 Writes:
   docs/data.json      — the live data the Card Vault PWA reads (served by GitHub Pages)
+  docs/widget.json    — compact public movers, listings, and aggregate sales
   output/preview.html — a single self-contained file (data + CSS + JS inlined) so
                         you can preview the exact app look locally or via a shared link
 
@@ -19,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 from ebaytools import catalog, titles  # noqa: E402
+from ebaytools.widget import widget_bytes  # noqa: E402
 
 ROOT = Path(__file__).parent
 DOCS = ROOT / "docs"
@@ -745,8 +747,10 @@ def main() -> int:
         return 1
 
     data = build_data(cards)
+    widget = widget_bytes(data)
     DOCS.mkdir(exist_ok=True)
     (DOCS / "data.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    (DOCS / "widget.json").write_bytes(widget)
     print(f"Wrote {DOCS/'data.json'} ({data['summary']['total_cards']} cards)")
 
     # Self-contained preview: inline the same CSS + JS + data into one file.
