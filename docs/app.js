@@ -34,6 +34,12 @@
     if(state.data&&state.renderedValuePeriod!==state.valuePeriod)render(true);
     if(modalFocus&&document.contains(modalFocus))modalFocus.focus({preventScroll:true});
     else {var restored=modalFocus&&modalFocus.dataset&&modalFocus.dataset.sku?Array.from(document.querySelectorAll('#view [data-sku]')).filter(function(n){return n.dataset.sku===modalFocus.dataset.sku;})[0]:null;var fallback=restored||document.querySelector('#view .period-control button[aria-pressed="true"]')||document.querySelector('.dock button.on');if(fallback)fallback.focus({preventScroll:true});}
+    // Mobile browsers can reset the page when body overflow is restored after
+    // a sheet closes. Reapply the position captured by beginDialog so Back
+    // returns to the same collection row without changing any view state.
+    var position=Number(journey.positions[viewKey()])||0;
+    window.scrollTo(0,position);
+    requestAnimationFrame(function(){window.scrollTo(0,position);});
   }
 
   // ---------- helpers ----------
