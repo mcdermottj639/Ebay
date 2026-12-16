@@ -106,6 +106,7 @@ try:
                   f'{width}/{theme}/{duo}: selected record opens')
             page.go_back(wait_until='networkidle')
             page.locator('.modal-wrap.open').wait_for(state='hidden')
+            page.wait_for_function('(y) => Math.abs(window.scrollY - y) <= 1', before_scroll)
             check(page.get_by_label('Search inventory').input_value() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: Back keeps player search')
             check(abs(page.evaluate('window.scrollY') - before_scroll) <= 1,
