@@ -15,7 +15,11 @@ coverage, and opens Inventory with that exact player search in one tap.
   publisher, schedule or private record changes.
 - The selected slab, original scan, Inspect, saved value, Compare and Display
   case mode stay intact. The profile and Inventory use one exact held-card
-  filter. Editing the search switches to ordinary keyword matching. The player
+  filter. Shared cards belong to the full recorded player label only. Editing
+  the search switches to ordinary keyword matching and can find shared cards.
+  Keep cents in both inventory layouts, ask tooltips and detail. Zero is a
+  recorded amount and missing prices stay unavailable. Use gold and bronze in
+  Results and copper for losses. Preserve the original team colors. The player
   shortcut returns to the original scan. The tracked catalog release marker
   matches the shell to avoid suggesting an older update.
 - Validate exact-player grouping, unknown totals, compact/Book/stack/desktop,

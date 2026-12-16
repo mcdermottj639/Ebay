@@ -642,15 +642,15 @@
     }
     draw(); return section;
   }
-  function slabTile(c, exact) {
-    var ref = Selling.reference(c), o = c.owner_listing || {}, listed = Selling.listed(c), m = cardMovement(c);
-    var price = exact ? exhibitMoney(ref) : displayPrice(ref);
-    var b = el('<button class="slab-tile movement-tile" type="button" data-sku="' + esc(c.sku) + '" aria-label="' + esc((c.player || "Card") + ", " + (ref == null ? "no saved value" : price) + ', ' + (m.available ? movePct(m.pct) + ' in ' + state.valuePeriod : movementGap(m))) + '"><span class="slab-stage">' + slab(c) + (!c.image ? '<span class="photo-needed">Photo needed</span>' : '') + '</span><span class="tile-meta"><span class="tile-name">' + esc(c.player) + '</span><span class="tile-set">' + esc(subline(c)) + '</span><span class="tile-grade">' + esc(c.graded ? c.grader + ' ' + c.grade : c.is_merch ? 'Memorabilia' : 'Raw') + (c.serial_run ? ' · /' + esc(c.serial_run) : '') + '</span><span class="tile-money"><b>' + price + '</b></span>' + movementHtml(m, true) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span>' + (listed ? '<span class="tile-flag">On eBay' + (o.asking_price ? ' · ' + money0(o.asking_price) : '') + askChip(c) + '</span>' : '') + '</span></button>');
+  function slabTile(c) {
+    var ref = Selling.reference(c), ask = Selling.amount((c.owner_listing || {}).asking_price), listed = Selling.listed(c), m = cardMovement(c);
+    var price = exhibitMoney(ref);
+    var b = el('<button class="slab-tile movement-tile" type="button" data-sku="' + esc(c.sku) + '" aria-label="' + esc((c.player || "Card") + ", " + (ref == null ? "no saved value" : price) + ', ' + (m.available ? movePct(m.pct) + ' in ' + state.valuePeriod : movementGap(m))) + '"><span class="slab-stage">' + slab(c) + (!c.image ? '<span class="photo-needed">Photo needed</span>' : '') + '</span><span class="tile-meta"><span class="tile-name">' + esc(c.player) + '</span><span class="tile-set">' + esc(subline(c)) + '</span><span class="tile-grade">' + esc(c.graded ? c.grader + ' ' + c.grade : c.is_merch ? 'Memorabilia' : 'Raw') + (c.serial_run ? ' · /' + esc(c.serial_run) : '') + '</span><span class="tile-money"><b>' + price + '</b></span>' + movementHtml(m, true) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span>' + (listed ? '<span class="tile-flag">On eBay' + (ask != null ? ' · ' + exhibitMoney(ask) : '') + askChip(c) + '</span>' : '') + '</span></button>');
     b.onclick = function () { openModal(c); }; return b;
   }
-  function cardRow(c, exact) {
+  function cardRow(c) {
     var ref = Selling.reference(c), m = cardMovement(c);
-    var price = exact ? exhibitMoney(ref) : displayPrice(ref);
+    var price = exhibitMoney(ref);
     var b = el('<button class="card-row movement-row" type="button" data-sku="' + esc(c.sku) + '">' + slab(c, "sm") + '<span class="row-main"><b>' + esc(c.player) + '</b><small>' + esc(subline(c)) + '</small>' + badges(c) + askChip(c) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span></span><span class="row-money"><b>' + price + '</b>' + movementHtml(m, true) + '</span></button>');
     b.onclick = function () { openModal(c); }; return b;
   }
@@ -986,9 +986,9 @@
     var ask = Selling.amount((c.owner_listing || {}).asking_price), ref = Selling.reference(c);
     if (ask == null || !(ref > 0)) return "";
     var pct = Math.round((ask - ref) / ref * 100);
-    return '<span class="ask-chip ' + (pct > 0 ? "up" : pct < 0 ? "down" : "flat") + '" title="' + esc("eBay ask " + money0(ask) + " vs saved value " + displayPrice(ref)) + '">ask ' + (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + '%</span>';
+    return '<span class="ask-chip ' + (pct > 0 ? "up" : pct < 0 ? "down" : "flat") + '" title="' + esc("eBay ask " + exhibitMoney(ask) + " vs saved value " + exhibitMoney(ref)) + '">ask ' + (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + '%</span>';
   }
-  // A thin bar per sale in Sold so far = the app's net estimate ÷ sale price; a loss shows in red.
+  // A thin bar per sale in Sold so far = the app's net estimate ÷ sale price; a loss shows in copper.
   function keptBar(row, c, pr) {
     var n = pr == null ? null : netOf(c), price = Selling.amount(c.sold_price);
     if (n == null || !(price > 0)) return;
@@ -1072,13 +1072,24 @@
     return !!c && !c.sold && !c.is_merch && c.player===player;
   }
   function exhibitStage() {
-    var photos=heldCards().filter(c=>c.image && !c.is_merch).sort((a,b)=>Selling.reference(b)-Selling.reference(a));
+    var held=heldCards(), profiles=new Map();
+    var photos=held.filter(c=>c.image && !c.is_merch).sort((a,b)=>Selling.reference(b)-Selling.reference(a));
     if (!photos.length) return null;
     var shell=el('<section class="ex-stage" aria-label="Collector’s showcase"></section>');
+    // Reuse the controls and player totals only within this rendered snapshot.
+    var paging=el('<div class="ex-paging"></div>'), selected;
+    photos.forEach(function(card,n){
+      var b=el('<button type="button" aria-label="Select '+esc(card.player+' '+card.sku)+'" aria-pressed="false"></button>');
+      b.onclick=()=>select(n,true);
+      paging.appendChild(b);
+    });
     function select(i, focus) {
       var idx=(i+photos.length)%photos.length,c=photos[idx];
       exhibitSelection=c.sku;
-      var player=exhibitMode==='player', colors=teamColors(c.team), profile=player?exhibitPlayerData(c,heldCards()):null;
+      var player=exhibitMode==='player', colors=teamColors(c.team), ref=Selling.reference(c);
+      if(player && !profiles.has(c.player)) profiles.set(c.player,exhibitPlayerData(c,held));
+      var profile=player?profiles.get(c.player):null;
+      var cardPrice=ref==null?'Price unknown':player?'Card '+exhibitMoney(ref):exhibitMoney(ref)+' saved';
       var bio=[c.year,c.team,c.graded?[c.grader,c.grade].join(' '):'Raw',c.serial_run?'/'+c.serial_run:''].filter(Boolean).map(esc).join(' · ');
       var set=[c.set,c.insert||c.parallel,c.card_number?'#'+c.card_number:''].filter(Boolean).map(esc).join(' · ');
       shell.style.setProperty('--club',colors[0]);shell.style.setProperty('--stripe',colors[1]);
@@ -1090,8 +1101,7 @@
       shell.innerHTML=`<div class="ex-selector"><button type="button" aria-pressed="${!player}">Display case</button><button type="button" aria-pressed="${player}">Player</button><small>${idx+1} / ${photos.length}</small></div>
         <div class="ex-scene"><div class="ex-plinth"></div></div>
         <div class="ex-bio" aria-live="polite"><small>${bio}</small><button class="ex-player-name" type="button" aria-label="${esc(playerLabel)}">${esc(c.player)}</button><p>${set}</p>${playerSummary}</div>
-        <div class="ex-paging"></div>
-        <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${Selling.reference(c)==null?'Price unknown':exhibitMoney(Selling.reference(c))+' saved'}</button><button type="button">Compare</button></div>`;
+        <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${cardPrice}</button><button type="button">Compare</button></div>`;
       shell.querySelectorAll('.ex-selector button').forEach(function(b,n){b.onclick=function(){exhibitMode=n?'player':'case';select(idx);shell.querySelectorAll('.ex-selector button')[n].focus({preventScroll:true});};});
       var stage=shell.querySelector('.ex-scene');
       (player||photos.length===1?[0]:photos.length===2?[1,0]:[-1,1,0]).forEach(function(d){
@@ -1101,19 +1111,17 @@
         btn.querySelector('img').onerror=function(){this.hidden=true;btn.appendChild(el('<span>Photo unavailable</span>'));};
         stage.appendChild(btn);
       });
-      var paging=shell.querySelector('.ex-paging');
-      photos.forEach(function(card,n){
-        var b=el('<button type="button" aria-label="Select '+esc(card.player+' '+card.sku)+'" aria-pressed="'+(idx===n)+'"></button>');
-        b.onclick=()=>select(n,true);paging.appendChild(b);
-      });
-      if(focus)paging.children[idx].focus({preventScroll:true});
+      shell.querySelector('.ex-footer').before(paging);
+      if(selected) selected.setAttribute('aria-pressed','false');
+      selected=paging.children[idx];
+      selected.setAttribute('aria-pressed','true');
+      if(focus)selected.focus({preventScroll:true});
       function showPlayerCards(){goInventory('all',c.player,c);}
       shell.querySelector('.ex-player-name').onclick=player?showPlayerCards:()=>openModal(c);
       var playerOpen=shell.querySelector('.ex-player-open');
       if(playerOpen) {
         playerOpen.onclick=showPlayerCards;
         playerOpen.insertAdjacentHTML('beforeend',icon('arrow'));
-        shell.querySelector('.ex-footer button:nth-child(2)').textContent='Card '+exhibitMoney(Selling.reference(c));
       }
       var actions=shell.querySelectorAll('.ex-footer button');
       actions[0].onclick=()=>caseLens(c);actions[1].onclick=()=>openModal(c);actions[2].onclick=()=>caseCompare(c);
@@ -1490,17 +1498,18 @@
       scopeLabel.hidden=!player;
       backToPlayer.hidden=!player||!held.some(function(c){return c.image&&inPlayerCollection(c,player);});
       cap.querySelector('h1').hidden=!backToPlayer.hidden;
-      search.setAttribute('aria-description',player?'Exact player cards. Edit to search all inventory.':'Search all inventory.');
+      search.setAttribute('aria-description',player?'Exact player name only. Edit to include shared cards and other matches.':'Search all inventory.');
       picker.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x.textContent===(caseFilter.view||"All")));});
       var mode=state.inventoryLayout==="list"?1:casePrefs.detail?2:0;
       layouts.querySelectorAll("button").forEach(function(x,i){x.setAttribute("aria-pressed",String(i===mode));x.classList.toggle("on",i===mode);});
       gallery.classList.toggle("cv-detail-view",mode===2);
       reset.hidden=shown.length===held.length&&(!caseFilter.view||caseFilter.view==="All")&&!state.q&&!facets.some(function(k){return caseFilter[k];})&&state.inventoryMovement==="all";
       results.innerHTML = "";
-      count.innerHTML = "<b>" + shown.length + "</b> " + (shown.length === 1 ? "item" : "items") + (state.q ? " matching “" + esc(state.q) + "”" : "") + " · " + money0(sumRef(shown)) + " saved value · " + esc(state.valuePeriod === "ALL" ? "available history" : state.valuePeriod + " changes");
+      var savedTotal=shown.some(c=>Selling.reference(c)!=null)?sumRef(shown):null;
+      count.innerHTML = "<b>" + shown.length + "</b> " + (shown.length === 1 ? "item" : "items") + (state.q ? " matching “" + esc(state.q) + "”" : "") + " · " + exhibitMoney(savedTotal) + " saved value · " + esc(state.valuePeriod === "ALL" ? "available history" : state.valuePeriod + " changes");
       if(player){
         var profile=exhibitPlayerData({player:player},shown);
-        count.innerHTML='<b>'+profile.count+(profile.count===1?' card':' cards')+'</b> · '+profile.valued+' valued · <b>'+exhibitMoney(profile.value)+'</b> saved';
+        count.innerHTML='Exact name · <b>'+profile.count+(profile.count===1?' card':' cards')+'</b> · '+profile.valued+' valued · <b>'+exhibitMoney(profile.value)+'</b> saved';
       }
       if (!shown.length) {
         var empty = emptyPanel("No matching cards", "Clear the filters or try another player, team or set.");
@@ -1511,8 +1520,8 @@
       }
       var list = sortCards(shown, state.sort);
       if(sort.value==="photos")list.sort(function(a,b){return Number(!!b.image)-Number(!!a.image);});
-      if (state.inventoryLayout === "list") { var box = el('<div class="inv-list"></div>'); list.forEach(function (c) { box.appendChild(cardRow(c, !!player)); }); results.appendChild(box); }
-      else { var grid = el('<div class="inv-grid' + (list.every(function (c) { return c.is_merch; }) ? " flat" : "") + '"></div>'); list.forEach(function (c) { grid.appendChild(slabTile(c, !!player)); }); results.appendChild(grid); }
+      if (state.inventoryLayout === "list") { var box = el('<div class="inv-list"></div>'); list.forEach(function (c) { box.appendChild(cardRow(c)); }); results.appendChild(box); }
+      else { var grid = el('<div class="inv-grid' + (list.every(function (c) { return c.is_merch; }) ? " flat" : "") + '"></div>'); list.forEach(function (c) { grid.appendChild(slabTile(c)); }); results.appendChild(grid); }
       function select(c){
         caseSelect(c.sku);
         results.querySelectorAll("button[data-sku]").forEach(function(btn){btn.setAttribute("aria-pressed",String(btn.dataset.sku===caseSKU));});
@@ -2353,17 +2362,18 @@
   }
   function valueBlock(c) {
     var ref = Selling.reference(c), cost = Selling.cost(c), ms = mySold(c), o = c.owner_listing || {}, ask = Selling.listed(c) ? Selling.amount(o.asking_price) : null;
-    var lab, big, sub;
-    if (c.sold) { lab = "Sold for"; big = money(num(c.sold_price)); sub = c.sold_date ? "On " + savedDate(c.sold_date) : ""; }
-    else { lab = "Saved value"; big = exhibitMoney(ref); sub = ref != null ? basisText(c, ms) : "No value yet. Check Product Research."; }
-    var base = c.sold ? num(c.sold_price) : ref, profit = cost != null && base ? base - cost : null;
-    var t1 = '<div class="stat-tile"><span class="st-k">You paid</span>' + (cost != null ? '<span class="st-v">' + money0(cost) + "</span>" + (base ? Charts.meter(Math.min(cost, base), base, { label: "Cost as a share of value" }) + '<span class="st-n">' + Math.round(cost / base * 100) + "% of value</span>" : "") : '<button class="mhadd" id="mhAddCost" type="button">+ Add</button><span class="st-n">Unlocks profit</span>') + "</div>";
-    var t2 = '<div class="stat-tile"><span class="st-k">' + "Gross profit" + '</span><span class="st-v ' + (profit == null ? "" : profit >= 0 ? "up" : "down") + '">' + (profit == null ? "—" : (profit >= 0 ? "+" : "−") + money0(Math.abs(profit))) + '</span><span class="st-n">' + (profit == null ? "Needs your cost" : "Before fees & shipping") + "</span></div>";
+    var lab, sub, base = c.sold ? Selling.amount(c.sold_price) : ref;
+    if (c.sold) { lab = "Sold for"; sub = c.sold_date ? "On " + savedDate(c.sold_date) : ""; }
+    else { lab = "Saved value"; sub = ref != null ? basisText(c, ms) : "No value yet. Check Product Research."; }
+    var profit = cost != null && base != null ? base - cost : null;
+    var profitNote = cost == null ? "Needs your cost" : base == null ? (c.sold ? "Needs sale price" : "Needs saved value") : "Before fees & shipping";
+    var t1 = '<div class="stat-tile"><span class="st-k">You paid</span>' + (cost != null ? '<span class="st-v">' + exhibitMoney(cost) + "</span>" + (base > 0 ? Charts.meter(Math.min(cost, base), base, { label: "Cost as a share of value" }) + '<span class="st-n">' + Math.round(cost / base * 100) + "% of value</span>" : "") : '<button class="mhadd" id="mhAddCost" type="button">+ Add</button><span class="st-n">Unlocks profit</span>') + "</div>";
+    var t2 = '<div class="stat-tile"><span class="st-k">' + "Gross profit" + '</span><span class="st-v ' + (profit == null ? "" : profit >= 0 ? "up" : "down") + '">' + (profit == null ? "—" : (profit >= 0 ? "+" : "−") + money(Math.abs(profit))) + '</span><span class="st-n">' + profitNote + "</span></div>";
     var ev = Selling.soldEvidence(c);
     var t3 = ask != null
-      ? '<div class="stat-tile"><span class="st-k">Your eBay ask</span><span class="st-v">' + money0(ask) + "</span>" + (ref ? Charts.meter(Math.min(ref, ask), Math.max(ref, ask), { label: "Saved value versus your ask" }) + '<span class="st-n">' + (ask >= ref ? "+" : "−") + Math.abs(Math.round((ask - ref) / ref * 100)) + "% vs value</span>" : "") + "</div>"
+      ? '<div class="stat-tile"><span class="st-k">Your eBay ask</span><span class="st-v">' + exhibitMoney(ask) + "</span>" + (ref > 0 ? Charts.meter(Math.min(ref, ask), Math.max(ref, ask), { label: "Saved value versus your ask" }) + '<span class="st-n">' + (ask >= ref ? "+" : "−") + Math.abs(Math.round((ask - ref) / ref * 100)) + "% vs value</span>" : "") + "</div>"
       : '<div class="stat-tile"><span class="st-k">Sales, 90 days</span><span class="st-v">' + ev.count + '</span><span class="st-n">' + (ev.newest ? "Latest " + esc(savedDate(ev.newest)) : "None recorded") + "</span></div>";
-    return '<div class="value-block"><p class="vb-label">' + lab + '</p><p class="vb-value"><span class="foil-text">' + big + "</span>" + changeChip(c) + '</p><p class="vb-sub">' + esc(sub) + '</p><div class="stat-tiles">' + t1 + t2 + t3 + "</div>" + (c.cost_local ? '<p class="vb-sub">Cost saved on this phone.</p>' : "") + (profit != null ? '<p class="vb-sub">Profit is before eBay fees and shipping.</p>' : "") + "</div>";
+    return '<div class="value-block"><p class="vb-label">' + lab + '</p><p class="vb-value"><span class="foil-text">' + exhibitMoney(base) + "</span>" + changeChip(c) + '</p><p class="vb-sub">' + esc(sub) + '</p><div class="stat-tiles">' + t1 + t2 + t3 + "</div>" + (c.cost_local ? '<p class="vb-sub">Cost saved on this phone.</p>' : "") + (profit != null ? '<p class="vb-sub">Profit is before eBay fees and shipping.</p>' : "") + "</div>";
   }
   function historyMeta(pts) {
     var first = pts[0].v, last = pts[pts.length - 1].v, corr = null;

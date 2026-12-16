@@ -58,6 +58,113 @@ def overflow(page, label):
     check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), label)
 
 
+def check_palette(page, theme):
+    # Exercise the rendered map and keyboard-accessible legend, including the
+    # active tile's inset ring. Use the actual font and panel colors in each mode.
+    page.locator('.ix-legend button').first.click()
+    page.locator('.ix-item[aria-pressed="true"]').wait_for()
+    ratings = page.locator('.ix-block').evaluate(r"""root => {
+        const css = node => getComputedStyle(node);
+        const rgb = color => color.match(/\d+/g).map(Number);
+        const luminance = color => rgb(color).slice(0,3).reduce((sum, v, i) => {
+            const c = v / 255;
+            return sum + [.2126,.7152,.0722][i] * (c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+        }, .05);
+        const contrast = (a, b) => Math.max(luminance(a)/luminance(b), luminance(b)/luminance(a));
+        const gold = color => { const [r,g,b] = rgb(color); return r > g && g > b; };
+        const tab = css(root.querySelector('.ix-tabs [aria-pressed=true]'));
+        const tiles = [...root.querySelectorAll('.ix-item > span')];
+        const legend = [...root.querySelectorAll('.ix-legend i')].map(n => css(n).backgroundColor);
+        const fills = tiles.map(tile => css(tile).backgroundColor);
+        const selected = root.querySelector('.ix-item[aria-pressed=true] > span');
+        return {
+            panel: Math.min(...tiles.map(t => contrast(css(t).backgroundColor, css(t.closest('.ix-box')).backgroundColor))),
+            text: Math.min(...tiles.flatMap(t => [...t.querySelectorAll('b,small')].map(n => contrast(css(n).color, css(t).backgroundColor)))),
+            tab: contrast(tab.color,tab.backgroundColor),
+            colors: gold(tab.backgroundColor) && fills.every(c => gold(c) && legend.includes(c)),
+            distinct: new Set(fills).size,
+            labels: tiles.every(t => t.parentNode.title && t.parentNode.getAttribute('aria-label')),
+            ring: css(selected).boxShadow.includes(css(selected).color)
+        };
+    }""")
+    check(ratings['colors'] and ratings['distinct'] == 9 and ratings['labels'],
+          f'{theme}: all nine labeled map tiles and swatches use gold through bronze')
+    check(ratings['text'] >= 4.5 and ratings['tab'] >= 4.5 and ratings['panel'] >= 3 and ratings['ring'],
+          f'{theme}: map text, selected tab, tile contrast and selection ring {ratings}')
+
+
+def check_card_values(browser, scan):
+    # Prices are strings in the snapshot. Neither a missing price nor a zero
+    # should become a different amount on the way to a single-card detail.
+    values = [
+        ('High', '117.50', '93.15', '+$24.35'),
+        ('Edge', '100', '0', '+$100.00'),
+        ('Low', '99.99', None, 'Needs your cost'),
+        ('Zero', '0', '10', '−$10.00'),
+        ('Unknown', None, '10', 'Needs saved value'),
+    ]
+    sample = copy.deepcopy(fixture)
+    sample['cards'] = [
+        dict(template, sku=sku, player='Sample '+sku, is_merch=False, image=scan,
+             asking_price=value, cost=cost, sold=False, my_sales=[], price_series=[],
+             listed=sku == 'High', owner_listing={'status':'listed','asking_price':'112.25'} if sku == 'High' else None)
+        for sku, value, cost, _ in values]
+    sample['summary'].update(total_cards=5, physical=5, listed=1, total_value=317.49, total_cost=113.15)
+    page = browser.new_page(viewport={'width': 390, 'height': 844}, service_workers='block')
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.add_init_script('window.__CARD_DATA__=' + json.dumps(sample) + ';')
+    page.goto(base + '#tab=today', wait_until='networkidle')
+    page.get_by_role('button', name='Player', exact=True).click()
+    for sku, value, cost, gross in values:
+        price = f'${float(value):.2f}' if value is not None else '—'
+        page.get_by_role('button', name=f'Select Sample {sku} {sku}', exact=True).click()
+        footer = page.locator('.ex-footer button').nth(1)
+        check(footer.inner_text() == ('Price unknown' if value is None else 'Card ' + price),
+              f'{sku}: Player footer distinguishes unknown and zero')
+        check(page.locator('.ex-paging [aria-pressed=true]').count() == 1,
+              f'{sku}: just one scan selected')
+        footer.click()
+        detail = page.locator('#modal .value-block')
+        check(detail.locator('.foil-text').inner_text() == price, f'{sku}: exact saved price')
+        stats = detail.locator('.stat-tile')
+        if cost is not None:
+            check(stats.nth(0).locator('.st-v').inner_text() == f'${float(cost):.2f}', f'{sku}: exact cost')
+        check(gross in stats.nth(1).inner_text() and 'Infinity' not in detail.inner_text(),
+              f'{sku}: gross profit and missing value explanation')
+        if sku == 'High':
+            check(stats.nth(2).locator('.st-v').inner_text() == '$112.25', 'Exact listed ask')
+        page.go_back()
+        page.locator('#modal').wait_for(state='hidden')
+    page.locator('.ex-player-open').click()
+    search = page.get_by_label('Search inventory')
+    search.fill('Unknown')
+    check('— saved value' in page.locator('.cv-gallery .inv-count').inner_text(), 'No fabricated zero total')
+    search.fill('Sample')
+    check('$317.49' in page.locator('.cv-gallery .inv-count').inner_text(), 'Filtered total preserves cents')
+    for mode, selector in [('Grid','.tile-money'), ('List','.row-money')]:
+        if mode == 'List':
+            page.get_by_role('button', name='Reset', exact=True).click()
+            page.get_by_role('button', name='List', exact=True).click()
+        for sku, value, _, _ in values:
+            row = page.locator(f'.cv-gallery [data-sku="{sku}"]')
+            price = f'${float(value):.2f}' if value is not None else '—'
+            check(row.locator(selector + ' > b').inner_text() == price, f'{mode} {sku}: exact price')
+            if mode == 'Grid':
+                label = price if value is not None else 'no saved value'
+                check(label in row.get_attribute('aria-label'), f'{sku}: exact accessible price')
+        chip = page.locator('.cv-gallery [data-sku="High"] .ask-chip.down')
+        check(chip.get_attribute('title') == 'eBay ask $112.25 vs saved value $117.50' and '−' in chip.inner_text(),
+              f'{mode}: ask tooltip retains both prices and loss sign')
+        if mode == 'Grid':
+            for theme, color in [('dark', 'rgb(255, 173, 92)'), ('light', 'rgb(145, 55, 8)')]:
+                if theme == 'light':
+                    page.locator('#themebtn').click()
+                check(chip.evaluate('n => getComputedStyle(n).color') == color, f'{theme}: copper loss chip')
+    check(not errors, f'pricing fixture JavaScript errors: {errors}')
+    page.close()
+
+
 try:
     with sync_playwright() as pw:
         kwargs = {'headless': True}
@@ -82,7 +189,9 @@ try:
                   f'{mode} gold palette survives later rules')
         page.close()
         # Real catalog: screenshots and full-page layouts in both themes.
-        layouts = [(320, 740, 'light', 'auto', 'phone'),
+        layouts = [(320, 740, 'dark', 'auto', 'phone'),
+                   (390, 844, 'light', 'auto', 'phone'),
+                   (320, 740, 'light', 'auto', 'phone'),
                    (390, 844, 'dark', 'auto', 'phone'),
                    (744, 900, 'light', 'book', 'book'),
                    (744, 900, 'dark', 'book', 'book'),
@@ -170,6 +279,12 @@ try:
                 check(gallery.locator('button[data-sku]').count() == 1 and
                       page.get_by_role('button', name='With photos', exact=True).get_attribute('aria-pressed') == 'true',
                       f'{theme}: reload keeps the player and photo filter together')
+            page.get_by_label('Search inventory').fill('Stroud')
+            check(selected.locator('.tile-money b').inner_text() == '$117.50',
+                  f'{width}/{theme}/{duo}: search preserves grid value after Back')
+            page.get_by_role('button', name='List', exact=True).click()
+            check(selected.locator('.row-money > b').inner_text() == '$117.50',
+                  f'{width}/{theme}/{duo}: list preserves edited search value')
             if width == 390 and theme == 'dark':
                 page.get_by_role('button', name='1W', exact=True).click()
                 page.get_by_role('button', name='List', exact=True).click()
@@ -179,6 +294,8 @@ try:
             for name in ['Today', 'Sell', 'Buy', 'Results', 'Inventory']:
                 page.get_by_role('navigation').get_by_role('button', name=name, exact=True).click()
                 overflow(page, f'{width}/{theme}: {name} fits')
+                if name == 'Results' and width == 390:
+                    check_palette(page, theme)
             check(not errors, f'{width}/{theme}: no JavaScript errors: {errors}')
             page.close()
 
@@ -229,6 +346,8 @@ try:
         check(len(ids()) == 4 and search.input_value() == '', 'Reset restores the collection')
         check(not errors, f'grouped route JavaScript errors: {errors}')
         page.close()
+
+        check_card_values(browser, scan)
 
         # Deterministic behavior fixtures: known +20%, -20%, new/changed sources.
         page = browser.new_page(viewport={'width': 390, 'height': 844})
