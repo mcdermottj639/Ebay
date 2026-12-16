@@ -21,3 +21,5 @@ artifacts/
 # OS junk
 .DS_Store
 Thumbs.db
+# Home Screen widget summary: rebuilt by build_web.py on every Pages deploy
+docs/widget.json

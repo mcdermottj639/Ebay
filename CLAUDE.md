@@ -8,6 +8,21 @@ eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and
 sends card photos; Claude does the rest (cataloging, pricing, drafting,
 listing, deal-finding). Python 3, standard-library-first, no framework.
 
+## Home Screen widget file - December 16, 2026 (Claude, draft PR)
+`build_web.py` also writes `docs/widget.json` (`build_widget` + `check_widget`), served at
+https://mcdermottj639.github.io/Ebay/widget.json. The Pages workflow rebuilds it on every
+deploy, so it is git-ignored and never committed.
+- **movers**: unsold non-merch cards whose latest `price_series` value is $25+, top 25 by
+  the larger of the 7- and 30-day % change. A change compares the series point nearest 7
+  days (within 3) or 30 days (within 10) before the latest. It is null with no such point,
+  with a correction in the window, or when the value now comes from recorded sales (v51 rule).
+- **listed**: the app's listed cards with ask, item ID, first listed time and the open eBay
+  offer the app shows (selling.js `liveOffer`: amount and timing only; `expires_at` only when
+  eBay stated one).
+- **sold**: `summary.revenue`, `summary.sold` and the earliest sold date.
+- Never: buyer names or handles, order or message details, Gmail IDs, cost, profit, fees or
+  notes. `check_widget` refuses those keys and anything over 50 KB; `tests/test_widget.py`.
+
 ## Phase 3 layout - v76, December 11, 2026 (Claude)
 Jack (layout rule Dec 11: numbers up top on first view, detail below; tested first in the Card Vault
 LAB copy). Display only: no number, rule or data change.
