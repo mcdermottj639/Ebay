@@ -2,6 +2,29 @@
 
 Guidance for Claude Code when working in this project. Keep this file current.
 
+## Card Vault v77 · December 16, 2026 (ChatGPT)
+The owner approved combining the Exhibit display case, Exchange analytics and
+Clubhouse player view for release. This supersedes the v76 visual notes below.
+- Today opens first on a fresh root launch. Keep deep links and active sessions.
+  Each headline opens its contributing rows. Unknown profit stays unknown.
+  Separate listed asks, saved references, reported sales, estimated net and payouts.
+  Matched holdings uses the shared movement engine and its available-history window.
+- Inventory pairs a gallery or list with the selected card, exact available photo,
+  zoom, comparison, favorite and saved filters. Keep the original detail and
+  My Numbers flows. Device preferences use cv-display-case and cv-duo-layout.
+  Compact, Book and top/bottom can be selected from the masthead.
+- Results opens interactive allocations, sale details and matched history.
+  Sell uses the existing planner for hypothetical offers and costs. Buy links
+  the research queue to supporting or missing evidence. Preserve all older tools,
+  owner corrections, protection, the $10 movement rule and stale flags.
+- Light default, remembered theme, local licensed fonts and scoped v77 cache.
+  One public catalog cache key handles timestamped refreshes. No new financial
+  feeds, actions, publisher changes, scheduled research edits or owner data.
+- Check with node --test tests/*.cjs including test_exhibit, test_offer_desk
+  and test_sw_cache, the existing catalog checks, build and browser journeys.
+  Validate dark and light at 320, 390, 744 and 1280. Use hardware for hinge
+  and status overlay verification when available.
+
 ## What this is
 A spreadsheet-driven toolkit for running a **sports-card + merch business on
 eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and

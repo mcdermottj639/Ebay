@@ -1,19 +1,35 @@
-/* Card Vault service worker.
-   HTML navigations + data.json are network-first (so a new build's CSS/JS and
-   the latest data load immediately when online, with a cached fallback when
-   offline). Versioned assets (vault.css?v=N, app.js?v=N, icons) are
-   cache-first — they're immutable per version, so a fresh build busts them via
-   the bumped ?v and the always-fresh index.html that references them.
-   Google Fonts are kept in their own cache so the vault keeps its type
-   offline; that cache survives version bumps. */
+/* Card Vault service worker. Keep the shell and local type in a versioned
+   cache, and refresh the app document, public catalog and card photos online.
+   Never intercept unrelated apps, external sources or owner submissions. */
+var CACHE = "card-vault-v77";
+var SHELL = ["./", "./index.html", "./vault.css?v=77", "./selling.js?v=77", "./charts.js?v=77",
+             "./buying.js?v=77", "./movement.js?v=77", "./app.js?v=77", "./manifest.webmanifest?v=77", "./icon.svg?v=77",
+             "./type/BarlowCondensed_700Bold.woff", "./type/DMSans_400Regular.woff", "./type/DMSans_700Bold.woff",
+             "./type/Fraunces_400Regular.woff", "./type/Fraunces_700Bold.woff"];
 
-var CACHE = "card-vault-v76";
-var FONT_CACHE = "card-vault-fonts";
-var SHELL = ["./", "./index.html", "./vault.css?v=76", "./selling.js?v=76", "./charts.js?v=76",
-             "./buying.js?v=76", "./movement.js?v=76", "./app.js?v=76", "./manifest.webmanifest?v=76", "./icon.svg?v=76"];
+async function savePublic(response, key, kind) {
+  if (response.status !== 200 || response.redirected ||
+      /\b(private|no-store)\b/i.test(response.headers.get("cache-control") || "")) return;
+  var type = response.headers.get("content-type") || "";
+  if (kind === "catalog") {
+    // A captive portal, partial transfer or application error must never
+    // replace the last usable offline snapshot.
+    var data = await response.clone().json();
+    if (!data || !Array.isArray(data.cards) || !data.summary) return;
+  } else if (kind === "image" ? !/^image\//i.test(type) : !/^text\/html/i.test(type)) return;
+  var cache = await caches.open(CACHE);
+  await cache.put(key, response);
+}
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(async function (cache) {
+    await cache.addAll(SHELL);
+    // The first page load may have fetched the catalog before registration.
+    var url = new URL("./data.json", self.registration.scope).href;
+    try { await savePublic(await fetch(url, { cache: "no-cache" }), url, "catalog"); }
+    catch (_) { /* Temporary catalog errors should not prevent a shell update. */ }
+    return self.skipWaiting();
+  }));
 });
 
 self.addEventListener("activate", function (e) {
@@ -22,47 +38,35 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-function networkFirst(e, fallback) {
-  e.respondWith(
-    fetch(e.request).then(function (res) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-      return res;
-    }).catch(function () {
-      return caches.match(e.request).then(function (hit) { return hit || (fallback && caches.match(fallback)); });
-    })
-  );
+function networkFirst(e, key, kind) {
+  // Ship the original online response immediately. Keep the worker alive
+  // for the independent cache write, even if the user closes the app.
+  var net = fetch(e.request);
+  e.waitUntil(net.then(function (res) { return savePublic(res.clone(), key, kind); }).catch(function () {}));
+  e.respondWith(net.catch(async function (error) {
+    var cached = await (await caches.open(CACHE)).match(key);
+    if (cached) return cached;
+    throw error;
+  }));
 }
 
 self.addEventListener("fetch", function (e) {
-  var req = e.request;
-  if (req.method !== "GET") return;
-  var url = req.url;
+  var req = e.request, scope = self.registration.scope;
+  if (req.method !== "GET" || !req.url.startsWith(scope) || req.headers.has("authorization") || req.headers.has("range")) return;
+  var url = new URL(req.url), local = req.url.slice(scope.length).split("?")[0];
 
-  // Fonts: serve the saved copy, refresh it in the background.
-  if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url)) {
-    e.respondWith(caches.open(FONT_CACHE).then(function (c) {
-      return c.match(req).then(function (hit) {
-        var net = fetch(req).then(function (res) {
-          if (res && (res.ok || res.type === "opaque")) c.put(req, res.clone());
-          return res;
-        }).catch(function () { return hit; });
-        return hit || net;
-      });
-    }));
-    return;
+  // The timestamp changes on every refresh. Vary the actual network request
+  // as before, but keep just one offline copy of the public catalog.
+  if (local === "data.json" && (!url.search || /^\?v=\d+$/.test(url.search))) {
+    return networkFirst(e, scope + "data.json", "catalog");
   }
-
-  // Latest data on every online load.
-  if (url.indexOf("data.json") !== -1) { networkFirst(e); return; }
-
-  // HTML shell: network-first so a new build's asset versions load right away
-  // when online (no stale-CSS-after-ship), cached index.html when offline.
-  if (req.mode === "navigate" || url.indexOf("index.html") !== -1 || url.replace(/[?#].*$/, "").endsWith("/")) {
-    networkFirst(e, "./index.html");
-    return;
+  if (local === "" || local === "index.html") {
+    return networkFirst(e, scope + "index.html", "document");
   }
-
-  // Versioned assets + icons: cache-first (fast, offline).
-  e.respondWith(caches.match(req).then(function (hit) { return hit || fetch(req); }));
+  if (/^img\/[\w.-]+\.(?:jpe?g|png|webp|avif)$/i.test(local) && (!url.search || /^\?v=\d+$/.test(url.search))) {
+    return networkFirst(e, req.url, "image");
+  }
+  if (SHELL.indexOf("./" + req.url.slice(scope.length)) < 0) return;
+  e.respondWith(caches.open(CACHE).then(function (cache) { return cache.match(req); })
+    .catch(function () {}).then(function (hit) { return hit || fetch(req); }));
 });

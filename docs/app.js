@@ -4,12 +4,12 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v76";
+  var APP_VERSION = "v77";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
   var state = { tab: "today", data: null, bucket: "All",
-                q: "", sort: "val-desc", sellMode: "plan", buyMode: buyPrefs.mode, planFilter: "all", inventoryStatus: "all", inventorySport: "all", inventoryType: "all", inventoryTier: "all", inventoryLayout: "grid", valuePeriod: "1M", inventoryMovement: "all", inventoryFilters: false,
+                q: "", sort: "val-desc", sellMode: "offers", buyMode: buyPrefs.mode, planFilter: "all", inventoryStatus: "all", inventorySport: "all", inventoryType: "all", inventoryTier: "all", inventoryLayout: "grid", valuePeriod: "1M", inventoryMovement: "all", inventoryFilters: false,
                 radarFilter: { type: "all", sport: "all", graded: "all", grade: "all" } };
 
   // Remember navigation only; cards, costs and decisions keep their existing stores.
@@ -545,7 +545,7 @@
   }
   function setMovementFilter(key) {
     state.inventoryMovement = key;
-    if(state.tab!=="collection") { state.q = ""; state.bucket = "All";
+    if(state.tab!=="collection") { caseReset(); state.q = ""; state.bucket = "All";
       state.inventoryStatus = "all"; state.inventoryType = "all"; state.inventorySport = "all"; state.inventoryTier = "all"; }
     saveViewPrefs();
     if (state.tab === "collection") { rememberView(); render(true); }
@@ -662,10 +662,11 @@
     return s;
   }
   function goInventory(filter) {
+    caseReset();
     state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventoryTier = "all"; state.inventorySport = "all";
     state.inventoryMovement = "all";
     state.q = ""; state.bucket = "All";
-    if (filter === "listed") state.inventoryStatus = "listed";
+    if (filter === "listed" || filter === "unlisted") state.inventoryStatus = filter;
     else if (filter === "t1" || filter === "t2" || filter === "t3") state.inventoryTier = filter;
     else if (filter && filter !== "all") state.inventoryType = filter;
     saveViewPrefs();
@@ -976,19 +977,331 @@
     row.classList.add('kept-row');
     row.appendChild(el('<span class="sale-kept' + (loss ? ' loss' : '') + '" role="img" aria-label="' + esc(loss ? "Lost about " + money0(Math.abs(n)) + " after costs, " + pct + "% of the sale price" : "Kept about " + money0(n) + ", " + pct + "% of the sale price") + '"><span class="sale-kept-tr"><i style="width:' + pct + '%"></i></span><small>' + (loss ? '−' + pct + '%' : pct + '% kept') + '</small></span>'));
   }
+  // The same rows drive each summary, its formula and the matching receipts.
+  function exhibitMoney(v) {
+    return v == null || !Number.isFinite(v) ? "—" : (v < 0 ? "−" : "") + money(Math.abs(v));
+  }
+  function exhibitMetricData(cards, policy) {
+    var held = cards.filter(Selling.held), sold = cards.filter(c => !Selling.held(c));
+    var listed = held.filter(Selling.listed);
+    function row(c, v, note) { return {card:c, value:v, note:note}; }
+    function metric(name, detail, rows, subtitle, complete) {
+      var counted = rows.filter(r => r.value != null);
+      var total = !counted.length || (complete && counted.length !== rows.length)
+        ? null : Selling.round(counted.reduce((sum, r) => sum + r.value, 0));
+      return {name:name, detail:detail, rows:rows, value:total, sub:subtitle(counted.length)};
+    }
+    function result(c) {
+      var owned = Selling.held(c);
+      return Selling.saleBreakdown(owned ? {sku:c.sku, sold:true, sold_price:Selling.reference(c), cost:c.cost} : c, policy);
+    }
+    function mathRow(c, beforeCost) {
+      var b = result(c), cost = Selling.cost(c);
+      if (!b) return row(c, null, 'Price or fee basis unavailable');
+      var note = exhibitMoney(b.price)+' less '+exhibitMoney(b.fees)+(b.feesReal?' recorded':' est.')+' fees, '+exhibitMoney(b.label)+(b.labelReal?' recorded label':' est. label')+' and '+exhibitMoney(b.supplies)+' supplies';
+      if (!beforeCost) note += cost == null ? ' · Unknown cost' : ' and '+exhibitMoney(cost)+' cost';
+      return row(c, beforeCost ? Selling.round(b.price-b.sellCosts) : b.net, note);
+    }
+    var costed = held.filter(c => Selling.cost(c) != null);
+    var unreal = costed.filter(c => Selling.reference(c)>0 && Selling.cost(c)>0).map(c=>mathRow(c,false));
+    return {
+      vault:metric('Collection value','Saved references for held cards and memorabilia. Missing values are excluded. Asking prices, estimates and reported sales have different sources.',held.map(c=>row(c,Selling.reference(c),basisText(c,mySold(c)))),n=>n===held.length?held.length+' held':n+' of '+held.length+' valued'),
+      cost:metric('Known cost','Recorded purchase costs of current inventory only. Items missing a cost cannot contribute to the profit estimate.',costed.map(c=>row(c,Selling.cost(c),c.cost_local?'My Numbers · on this device':'Recorded cost')),n=>n+' of '+held.length+' held'),
+      net:metric('Est. unrealized','Estimated net at the saved value, after fees, outbound label, supplies and purchase cost. Requires both a recorded cost and a saved price.',unreal,n=>'Net · '+n+' of '+held.length, true),
+      profit:metric('Est. realized net','Recorded sales less fees, labels, supplies and cost. Estimates apply where actual selling expenses are missing. A missing cost leaves the total unknown.',sold.map(c=>mathRow(c,false)),n=>n+' of '+sold.length+' sales',true),
+      sales:metric('Gross sales','Recorded sale prices before any expenses. A sale alone does not confirm a payout.',sold.map(c=>row(c,Selling.amount(c.sold_price),c.sold_date?savedDate(c.sold_date):'Date unavailable')),n=>n+' sales',true),
+      proceeds:metric('Est. proceeds','Sale price less fees, shipping labels and supplies, before acquisition cost. Payout confirmation is separate.',sold.map(c=>mathRow(c,true)),n=>n+' sales · before cost',true),
+      ask:metric('Listed asks','The last recorded listing prices, separate from estimates and completed sales.',listed.map(c=>row(c,Selling.amount((c.owner_listing||{}).asking_price),'Saved value '+exhibitMoney(Selling.reference(c)))),n=>n+' of '+listed.length+' listings'),
+      loss:metric('Projected losses','Only holdings with a known cost and a negative estimated return after selling costs.',unreal.filter(r=>r.value<0),n=>n+' at saved value')
+    };
+  }
+  function exhibitLedger(metric) {
+    var entry = el('<div class="ex-ledger"></div>');
+    if(metric.detail)entry.appendChild(el('<p>'+esc(metric.detail)+'</p>'));
+    entry.appendChild(el('<small>'+esc(state.data.generated || 'Snapshot time unavailable')+' · Includes local corrections</small>'));
+    var lines = metric.rows.slice().sort((a,b)=>a.value==null?1:b.value==null?-1:b.value-a.value);
+    lines.forEach(function (r) {
+      var c=r.card, b=el('<button type="button">'+thumb(c)+'<span><b>'+esc(c.player)+'</b><small>'+esc(c.sku)+' · '+esc(r.note)+'</small></span><strong>'+exhibitMoney(r.value)+'</strong></button>');
+      b.onclick=function(){openModal(c);};entry.appendChild(b);
+    });
+    if (!lines.length) entry.appendChild(el('<p>No matching items in this snapshot.</p>'));
+    openInfo(metric.name, metric.value==null ? metric.sub : exhibitMoney(metric.value)+' · '+metric.sub, entry);
+  }
+  function exhibitTiles(data, keys) {
+    var grid=el('<div class="ex-tiles"></div>');
+    keys.forEach(function(k) {
+      var m=data[k], color=m.value==null?'':m.value<0?'down-text':(k==='profit'||k==='net')?'up-text':'';
+      var b=el('<button type="button" data-figure="'+k+'"><span>'+esc(m.name)+'</span><b class="'+color+'">'+exhibitMoney(m.value)+'</b><small>'+esc(m.sub)+'</small></button>');
+      b.onclick=()=>exhibitLedger(m); grid.appendChild(b);
+    });
+    return grid;
+  }
+  var exhibitSelection='', exhibitMode='case';
+  function exhibitStage() {
+    var photos=heldCards().filter(c=>c.image && !c.is_merch).sort((a,b)=>Selling.reference(b)-Selling.reference(a));
+    if (!photos.length) return null;
+    var shell=el('<section class="ex-stage" aria-label="Collector’s showcase"></section>');
+    function select(i, focus) {
+      var idx=(i+photos.length)%photos.length,c=photos[idx];
+      exhibitSelection=c.sku;
+      var player=exhibitMode==='player', colors=teamColors(c.team);
+      var bio=[c.year,c.team,c.graded?[c.grader,c.grade].join(' '):'Raw',c.serial_run?'/'+c.serial_run:''].filter(Boolean).map(esc).join(' · ');
+      var set=[c.set,c.insert||c.parallel,c.card_number?'#'+c.card_number:''].filter(Boolean).map(esc).join(' · ');
+      shell.style.setProperty('--club',colors[0]);shell.style.setProperty('--stripe',colors[1]);
+      shell.classList.toggle('clubhouse',player);
+      shell.innerHTML=`<div class="ex-selector"><button type="button" aria-pressed="${!player}">Display case</button><button type="button" aria-pressed="${player}">Player</button><small>${idx+1} / ${photos.length}</small></div>
+        <div class="ex-scene"><div class="ex-plinth"></div></div>
+        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button type="button">${esc(c.player)}</button><p>${set}</p></div>
+        <div class="ex-paging"></div>
+        <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${Selling.reference(c)==null?'Price unknown':exhibitMoney(Selling.reference(c))+' saved'}</button><button type="button">Compare</button></div>`;
+      shell.querySelectorAll('.ex-selector button').forEach(function(b,n){b.onclick=function(){exhibitMode=n?'player':'case';select(idx);shell.querySelectorAll('.ex-selector button')[n].focus({preventScroll:true});};});
+      var stage=shell.querySelector('.ex-scene');
+      (player||photos.length===1?[0]:photos.length===2?[1,0]:[-1,1,0]).forEach(function(d){
+        var n=(idx+d+photos.length)%photos.length, card=photos[n];
+        var btn=el('<button class="ex-card ex-'+(d===0?'front':d===-1?'left':'right')+'" type="button" aria-label="'+(d?'Show ':'Open ')+esc(card.player+' '+card.sku)+'"><img src="'+esc(card.image)+'" alt="'+esc(card.line || card.player)+'" draggable="false"></button>');
+        btn.onclick=()=>d?select(n):openModal(c);
+        btn.querySelector('img').onerror=function(){this.hidden=true;btn.appendChild(el('<span>Photo unavailable</span>'));};
+        stage.appendChild(btn);
+      });
+      var paging=shell.querySelector('.ex-paging');
+      photos.forEach(function(card,n){
+        var b=el('<button type="button" aria-label="Select '+esc(card.player+' '+card.sku)+'" aria-pressed="'+(idx===n)+'"></button>');
+        b.onclick=()=>select(n,true);paging.appendChild(b);
+      });
+      if(focus)paging.children[idx].focus({preventScroll:true});
+      shell.querySelector('.ex-bio button').onclick=()=>openModal(c);
+      var actions=shell.querySelectorAll('.ex-footer button');
+      actions[0].onclick=()=>caseLens(c);actions[1].onclick=()=>openModal(c);actions[2].onclick=()=>caseCompare(c);
+      var start;
+      stage.ontouchstart=function(e){start=e.touches.length===1?e.touches[0]:null;};
+      stage.ontouchend=function(e){if(!start)return;var t=e.changedTouches[0],dx=t.clientX-start.clientX,dy=t.clientY-start.clientY;if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.4){if(e.cancelable)e.preventDefault();select(idx+(dx<0?1:-1));}};
+      shell.onkeydown=function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();select(idx+(e.key==='ArrowRight'?1:-1),true);}};
+    }
+    select(Math.max(0,photos.findIndex(c=>c.sku===exhibitSelection)));
+    return shell;
+  }
+  function exhibitWatch(metrics) {
+    var box=el('<section class="ex-watch"><div><h2>Needs attention</h2><button type="button">Buy Radar '+icon('arrow')+'</button></div></section>');
+    box.querySelector('button').onclick=function(){state.buyMode='radar';setTab('radar');};
+    function line(ic,title,sub,count,fn) {
+      var b=el('<button type="button"><i>'+icon(ic)+'</i><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span><strong>'+esc(count)+'</strong></button>');
+      b.onclick=fn;box.appendChild(b);
+    }
+    var held=heldCards(), live=liveOfferCards().sort((a,b)=>Selling.liveOffer(a).expires-Selling.liveOffer(b).expires);
+    var past=held.filter(c=>Selling.listed(c)&&Selling.bestOffer(c)).sort((a,b)=>Selling.bestOffer(b).amount-Selling.bestOffer(a).amount);
+    var missing=held.filter(c=>Selling.cost(c)==null);
+    var thin=held.filter(c=>!c.is_merch&&!Selling.soldEvidence(c).fresh);
+    var sales=state.data.cards.filter(c=>c.sold).sort((a,b)=>String(b.sold_date||'').localeCompare(String(a.sold_date||'')));
+    if(live.length) {
+      var c=live[0], off=Selling.liveOffer(c);
+      line('sell',c.player+' · offer', (off.expiryKnown?'Deadline ':'Estimated deadline ')+offerWhen(off.expires),exhibitMoney(off.amount),()=>openOfferDesk(c,off));
+    } else if(past.length) {
+      var p=past[0], o=Selling.bestOffer(p);
+      line('sell','Replay '+shortName(p)+' offer','Past offer · simulate a counter',exhibitMoney(o.amount),()=>openOfferDesk(p,o));
+    }
+    if(sales.length) {
+      var s=sales[0], price=Selling.amount(s.sold_price);
+      line('list','Latest sale · '+shortName(s), (s.sold_date?savedDate(s.sold_date)+' · ':'')+((s.sale_costs||{}).label!=null?'Label recorded':'Check shipping costs'),price==null?'—':money0(price),()=>openModal(s));
+    }
+    if(metrics.loss.rows.length)line('value','Below break-even','At saved prices after expenses',metrics.loss.rows.length,()=>exhibitLedger(metrics.loss));
+    if(missing.length)line('collection','Missing costs','Excluded from estimated profit',missing.length,()=>exhibitLedger({name:'Missing costs',sub:missing.length+' held',detail:'Open a record to review My Numbers. The figures below are saved values.',rows:missing.map(c=>({card:c,value:Selling.reference(c),note:'Cost unknown'}))}));
+    if(thin.length)line('pulse','Review sale evidence','Few or older recorded sales',thin.length,()=>exhibitLedger({name:'Review sale evidence',sub:thin.length+' cards',detail:'Fewer than three sales in 90 days or none in the last 30 in the app’s recorded comparisons. Saved values stay unchanged. Separate research may exist.', rows:thin.map(c=>({card:c,value:Selling.reference(c),note:Selling.soldEvidence(c).count+' recent · '+BASIS[basisKey(c)].label}))}));
+    return box;
+  }
+  function exhibitChart() {
+    var held=heldCards(), p=Movement.portfolio(held,'ALL');
+    var box=el('<section class="ex-chart"><div><h2>Matched holdings</h2><button type="button">History '+icon('arrow')+'</button></div></section>');
+    box.querySelector('button').onclick=()=>{state.valuePeriod='ALL';saveViewPrefs();exchangeResults('History');};
+    if(!p.available||p.points.length<2){box.appendChild(el('<p>More shared dates are needed for a like-for-like comparison.</p>'));return box;}
+    var points=p.points, values=points.map(x=>x.v), low=Math.min.apply(null,values), high=Math.max.apply(null,values);
+    function x(i){return 4+92*i/(points.length-1);}
+    function y(v){return low===high?50:85-70*(v-low)/(high-low);}
+    var poly=points.map((t,i)=>x(i)+','+y(t.v)).join(' ');
+    var last=points[points.length-1];
+    box.appendChild(el(`<div class="ex-mark"><b>${exhibitMoney(last.v)}</b><strong class="${p.delta<0?'down-text':'up-text'}">${exhibitMoney(p.delta)} · ${p.pct.toFixed(2)}%</strong></div>`));
+    box.appendChild(el('<p>All · '+p.eligible+' of '+held.length+' held · saved prices</p>'));
+    var plot=el(`<div class="ex-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ex-blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".19"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="4,100 ${poly} 96,100" fill="url(#ex-blue)"/><polyline points="${poly}" stroke="currentColor" stroke-width="3" stroke-linejoin="round" fill="none" vector-effect="non-scaling-stroke"/></svg></div>`);
+    points.forEach(function(t,i){
+      var dot=el('<button type="button" aria-label="'+esc(savedDate(t.d)+' · '+exhibitMoney(t.v))+'" style="left:'+x(i)+'%;top:'+y(t.v)+'%"></button>');
+      dot.onclick=()=>exhibitLedger({name:savedDate(t.d),value:t.v,sub:p.eligible+' matched items',detail:'Same items at each point. Uses the last compatible saved reference as of this date.',rows:p.cohort.map(function(r){var point=r.movement.points.filter(v=>v.d<=t.d).pop();return {card:r.card,value:point?point.p:null,note:point?savedDate(point.d):'Missing observation'};})});
+      plot.appendChild(dot);
+    });
+    box.appendChild(plot);
+    box.appendChild(el('<div class="ex-axis"><small>'+esc(savedDate(points[0].d))+'</small><small>'+esc(savedDate(last.d))+'</small></div>'));
+    return box;
+  }
   function viewToday() {
-    var w = el('<div class="view today"></div>');
-    [movementOverview(), nextMoves(), movementLeaders(), showcase(), moneyMap(), soldStrip()].forEach(function (x) { if (x) w.appendChild(x); });
-    w.appendChild(el('<p class="fineprint">Values are saved references from recorded sold prices, PSA and eBay listings. They are estimates, not live quotes, and your eBay asks stay separate from them.</p>'));
+    var data=state.data, metrics=exhibitMetricData(data.cards,salePolicy()), count=Selling.results(data.cards);
+    var w=el('<div class="view today exhibition"></div>');
+    var head=el('<div class="ex-title"><h1>Today</h1><button type="button" title="'+esc(data.generated)+'">Updated '+esc((data.generated||'unknown').split(' · ')[0])+'</button></div>');
+    head.querySelector('button').onclick=()=>openInfo('Data sources', data.generated||'Unknown build time', '<div class="ex-ledger"><p>Collection and transaction records come from the last build plus this device’s My Numbers entries.</p><p>Comparable prices · '+esc(data.comps_as_of||'Unknown')+'</p><p>Buy Radar · '+esc((data.radar||{}).as_of||'Unknown')+'</p><p>Displayed values are saved estimates. Listed asks and cash received are separate.</p></div>');
+    w.appendChild(head);
+    w.appendChild(exhibitTiles(metrics,['vault','sales','net','profit']));
+    var pair=el('<div class="ex-pair"><div class="ex-west"></div><div class="ex-east"></div></div>'), left=pair.firstChild,right=pair.lastChild;
+    var stage=exhibitStage();if(stage)left.appendChild(stage);
+    var counts=el('<div class="ex-counts"></div>');
+    [['Held',count.held,()=>goInventory('all')],['Listed',count.listed,()=>goInventory('listed')],['Unlisted',count.held-count.listed,()=>goInventory('unlisted')],['Sold',count.sold,goSold]].forEach(function(t){
+      var b=el('<button type="button"><b>'+t[1]+'</b><small>'+t[0]+'</small></button>');b.onclick=t[2];counts.appendChild(b);
+    });
+    left.appendChild(counts);right.appendChild(exhibitWatch(metrics));right.appendChild(exhibitTiles(metrics,['cost','proceeds','ask','loss']));
+    left.appendChild(exhibitChart());
+    var jump=el('<div class="ex-jump"></div>');
+    [['Map','Player'],['Bubbles','Team'],['Sales','']].forEach(t=>{var b=el('<button type="button">'+icon(t[0]==='Sales'?'sell':t[0]==='Bubbles'?'radar':'collection')+(t[0]==='Map'?'Allocation':t[0]==='Bubbles'?'Teams':'Sales')+'</button>');b.onclick=()=>exchangeResults(t[0],t[1]||null,'Value');jump.appendChild(b);});
+    right.appendChild(jump);w.appendChild(pair);
+    [movementOverview(),movementLeaders(),nextMoves(),showcase(),moneyMap(),soldStrip()].forEach(function(x){if(x)w.appendChild(x);});
+    w.appendChild(el('<p class="fineprint">Saved references include recorded sales, PSA estimates and asking prices. Estimates can differ from actual sale prices and payouts.</p>'));
     return w;
   }
 
+
   // ---------- Inventory ----------
+
+  // Display case. These preferences never write to inventory, plans or My Numbers.
+  function caseLoad(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; }
+  }
+  var casePrefs = caseLoad("cv-display-case", {}), caseFilter = {}, caseSKU = "", casePair = [];
+  if (!casePrefs || typeof casePrefs!=="object" || Array.isArray(casePrefs)) casePrefs = {};
+  if (!Array.isArray(casePrefs.stars)) casePrefs.stars = [];
+  if (!Array.isArray(casePrefs.views)) casePrefs.views = [];
+  casePrefs.views=casePrefs.views.filter(function(v){return v && typeof v.label==="string";});
+  if (casePrefs.photos == null) casePrefs.photos = !caseLoad("cv-view-v60", {}).sort;
+  function caseSave() {
+    try { localStorage.setItem("cv-display-case", JSON.stringify(casePrefs)); }
+    catch (_) { toast("Preferences apply to this session only."); }
+  }
+  function caseReset() { caseFilter = {}; }
+  function caseSelect(sku) { caseSKU = sku || ""; }
+  function caseGrade(c) { return c.is_merch ? "Memorabilia" : c.graded ? [c.grader, c.grade].filter(Boolean).join(" ") : "Raw"; }
+  function caseStar(c) { return casePrefs.stars.includes(c.sku); }
+  function caseCash(v) { return v == null ? "—" : (v < 0 ? "−" : "") + money(Math.abs(v)); }
+  function caseNet(c) {
+    var price = c.sold ? Selling.amount(c.sold_price) : Selling.reference(c);
+    if (!salePolicy() || price == null || Selling.cost(c) == null) return null;
+    var b = Selling.saleBreakdown({sku:c.sku, sold:true, sold_price:price, cost:c.cost, sale_costs:c.sold ? c.sale_costs : null}, salePolicy());
+    return b ? b.net : null;
+  }
+  function caseDialog(label, cls) {
+    var dlg = el('<dialog class="cv-case-dialog ' + cls + '" aria-label="' + esc(label) + '"><header><b>' + esc(label) + '</b><button type="button" aria-label="Close ' + esc(label) + '">×</button></header><div class="cv-case-body"></div></dialog>');
+    document.body.appendChild(dlg);
+    dlg.querySelector("button").onclick = function () { dlg.close(); };
+    dlg.addEventListener("keydown", function (e) { e.stopPropagation(); });
+    dlg.onclose = function () { dlg.remove(); };
+    return dlg;
+  }
+  function caseLens(c) {
+    if (!c || !c.image) return;
+    var dlg = caseDialog(c.player + " · " + c.sku, "cv-case-lens");
+    var body = dlg.querySelector(".cv-case-body");
+    body.innerHTML = '<div class="cv-zoom"><div><img alt="' + esc(c.player + " · " + c.line) + '" src="' + esc(c.image) + '"></div></div><div class="cv-zoom-bar"><span>Front only</span><input type="range" min="1" max="5" step="0.1" value="1" aria-label="Magnification"><button type="button">Fit</button></div>';
+    var box=body.firstChild, slide=body.querySelector("input"), drag=null;
+    function scale(v) {
+      var x=(box.scrollLeft+box.clientWidth/2)/box.scrollWidth, y=(box.scrollTop+box.clientHeight/2)/box.scrollHeight;
+      slide.value=v;
+      box.firstChild.style.width=box.firstChild.style.height=100*v+"%";
+      box.scrollLeft=x*box.scrollWidth-box.clientWidth/2;
+      box.scrollTop=y*box.scrollHeight-box.clientHeight/2;
+    }
+    slide.oninput=function () { scale(+slide.value); };
+    body.querySelector("button").onclick=function () { scale(1); };
+    box.ondblclick=function () { scale(+slide.value > 1 ? 1 : 2.5); };
+    box.querySelector("img").draggable=false;
+    box.querySelector("img").onerror=function(){box.textContent="The original scan could not load. Check your connection and try again.";slide.disabled=true;body.querySelector('button').disabled=true;box.ondblclick=null;};
+    box.onpointerdown=function (e) { if(e.pointerType==="mouse"){box.setPointerCapture(e.pointerId);drag=[box.scrollLeft+e.clientX,box.scrollTop+e.clientY];} };
+    box.onpointermove=function (e) { if(drag)box.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY); };
+    box.onlostpointercapture=function () { drag=null; };
+    dlg.showModal();
+  }
+  function caseCompare(c) {
+    var cards=state.data.cards, other=casePair.map(findCard).find(function(x){return x&&x.sku!==c.sku;});
+    if(!other)other=cards.find(function(x){return x.sku!==c.sku&&x.image&&!x.sold;})||cards.find(function(x){return x.sku!==c.sku;});
+    if(!other){toast("A second item is needed for comparison.");return;}
+    casePair=[c.sku,other.sku];
+    var dlg=caseDialog("Compare cards","cv-case-pair"), body=dlg.querySelector(".cv-case-body");
+    function draw() {
+      var items=casePair.map(findCard);
+      body.innerHTML='<div class="cv-choices"></div>';
+      items.forEach(function(x,i){
+        var column=el('<div><select aria-label="Card '+(i+1)+'"></select><button type="button">'+thumb(x)+'<b>'+esc(x.player)+'</b><small>'+esc(x.sku)+' · '+(x.sold?"Sold":Selling.listed(x)?"Listed":"Held")+'</small></button></div>');
+        var select=column.querySelector("select");
+        cards.forEach(function(a){if (a.sku!==casePair[1-i]) select.add(new Option(a.player+" · "+a.sku+" · "+subline(a),a.sku,false,a.sku===x.sku));});
+        select.onchange=function(){casePair[i]=select.value;draw();body.querySelectorAll("select")[i].focus({preventScroll:true});};
+        column.querySelector("button").onclick=function(){dlg.close();openModal(x);};
+        body.firstChild.appendChild(column);
+      });
+      function row(label,get) {
+        body.appendChild(el('<div class="cv-compare-row"><span>'+esc(label)+'</span>'+items.map(function(x){return '<b>'+esc(get(x) || "—")+'</b>';}).join("")+'</div>'));
+      }
+      row("Set", subline);
+      row("Parallel",function(x){return x.parallel;});
+      row("Grade",caseGrade);
+      row("Cert",function(x){return x.cert;});
+      row("Print run",function(x){return x.serial_run ? "/"+x.serial_run : null;});
+      row("Cost",function(x){return caseCash(Selling.cost(x));});
+      row("Saved value",function(x){return x.sold ? "Sold" : caseCash(Selling.reference(x));});
+      row("Listed ask",function(x){return Selling.listed(x) ? caseCash(Selling.amount((x.owner_listing||{}).asking_price)) : null;});
+      row("Sale price",function(x){return x.sold ? caseCash(Selling.amount(x.sold_price)) : null;});
+      row("Est. net profit",function(x){return caseCash(caseNet(x));});
+      row("Est. return",function(x){var net=caseNet(x),cost=Selling.cost(x);return net!=null&&cost>0?(net*100/cost).toFixed(1)+"%":null;});
+      row("Basis",function(x){return x.sold?"Recorded sale":basisText(x,mySold(x));});
+      row("Sales · 90d",function(x){var e=Selling.soldEvidence(x);return e.count?e.count+" · latest "+savedDate(e.newest):"None recorded";});
+      row("Days listed",function(x){var age=Selling.listed(x)?Selling.listingAge(x):null;return age==null?null:String(age);});
+      row("Days held",function(x){var age=x.acquired_date&&(!x.sold||x.sold_date)?Selling.daysSince(x.acquired_date,x.sold_date||undefined):null;return age==null?null:String(age);});
+      body.appendChild(el('<p>Tap a card for its full record. Net estimates use the sale price for sold items and saved value for holdings, less selling expenses and cost. A dash means unavailable.</p>'));
+    }
+    draw();dlg.showModal();
+  }
+  function caseActions(c,container){
+    var bar=el('<div class="cv-case-actions"><button type="button" aria-pressed="'+caseStar(c)+'"></button><button type="button">Compare</button></div>'),star=bar.firstChild;
+    function sync(){
+      star.textContent=caseStar(c)?"★ Favorite":"☆ Favorite";
+      star.setAttribute("aria-pressed",String(caseStar(c)));
+    }
+    sync();
+    star.onclick=function(){
+      if(caseStar(c))casePrefs.stars=casePrefs.stars.filter(function(k){return k!==c.sku;});else casePrefs.stars.push(c.sku);
+      caseSave();sync();
+      var gallery=document.querySelector(".cv-gallery");
+      if(gallery)gallery.dispatchEvent(new Event("case-favorite"));
+    };
+    bar.lastChild.onclick=function(){caseCompare(c);};
+    container.appendChild(bar);
+  }
+  function caseStage(c) {
+    var art=el('<div class="cv-case-photo"></div>'), media=c.image?el('<button type="button" aria-label="Enlarge '+esc(c.player)+'">'+thumb(c)+'<small>Zoom · front</small></button>'):el('<div>'+thumb(c)+'<small>No photo</small></div>');
+    if (c.image){
+      media.onclick=function(){caseLens(c);};
+      media.querySelector("img").onerror=function(){media.querySelector("small").textContent="Photo unavailable";media.disabled=true;media.setAttribute("aria-label","Photo unavailable");};
+    }
+    art.style.setProperty("--case-team",teamColors(c.team)[0]);art.appendChild(media);return art;
+  }
+  function caseInspector(c,pane){
+    pane.innerHTML="";
+    if(!c){pane.appendChild(el('<p class="cv-case-note">Choose a matching item to see details.</p>'));return;}
+    var info=el('<div class="cv-file"><small>'+esc([c.team||c.sport,c.sku].filter(Boolean).join(" · "))+'</small><h2>'+esc(c.player)+'</h2><p>'+esc(subline(c))+'</p><p>'+esc([caseGrade(c),c.serial_run?"/"+c.serial_run:"",c.cert?"Cert "+c.cert:""].filter(Boolean).join(" · "))+'</p></div>');
+    pane.appendChild(caseStage(c));pane.appendChild(info);
+    var values=el('<div class="cv-case-stats"></div>');
+    [["Saved value",Selling.reference(c)],["Cost",Selling.cost(c)],["Est. net profit",caseNet(c)]].forEach(function(a){values.appendChild(el('<div><span>'+a[0]+'</span><b>'+caseCash(a[1])+'</b></div>'));});
+    info.appendChild(values);
+    var details=el('<button type="button" class="button">Open card details '+icon("chevron")+'</button>');
+    details.onclick=function(){openModal(c);};
+    info.appendChild(details);caseActions(c,info);
+    var ev=Selling.soldEvidence(c);
+    info.appendChild(el('<p>'+esc(basisText(c,mySold(c)))+' · '+ev.count+' recorded sales in 90 days'+(ev.newest?' · latest '+esc(savedDate(ev.newest)):'')+'</p>'));
+    info.appendChild(el('<p>Net assumes a sale at saved value. A dash means unavailable.</p>'));
+  }
   function viewCollection() {
     var held = heldCards(), total = sumRef(held);
     var w = el('<div class="view inventory"></div>');
-    w.appendChild(movementOverview());
-    w.appendChild(movementLeaders());
+    var spread=el('<div class="cv-case-spread"><div class="cv-gallery"></div><aside class="cv-case-inspector" aria-label="Selected card" aria-live="polite"></aside></div>');
+    var gallery=spread.firstChild, pane=spread.lastChild;
+    var cap=el('<div class="cv-case-title"><h1>Collection</h1><button type="button">Value history '+icon("pulse")+'</button></div>');
+    var analysis=el('<section class="cv-case-history" tabindex="-1"><button type="button">↑ Back to collection</button></section>');
+    cap.lastChild.onclick=function(){analysis.focus({preventScroll:true});analysis.scrollIntoView({block:"start"});};
+    analysis.firstChild.onclick=function(){tools.querySelector("input").focus({preventScroll:true});w.scrollIntoView({block:"start"});};
+    analysis.appendChild(movementOverview());
+    analysis.appendChild(movementLeaders());
+    w.appendChild(spread);w.appendChild(analysis);gallery.appendChild(cap);
     var filterBox = el('<details class="inventory-filters"' + (state.inventoryFilters ? ' open' : '') + '><summary>Filters <span>grade, sport, price & listing</span></summary><div class="inventory-filter-body"></div></details>');
     filterBox.addEventListener('toggle', function () { state.inventoryFilters = filterBox.open; saveViewPrefs(); });
     var filterBody = filterBox.querySelector('.inventory-filter-body');
@@ -998,17 +1311,74 @@
     filterBody.appendChild(segment([["All", "All", held.length], ["Cards", "Cards", cardsN], ["Merch", "Merch", held.length - cardsN]], state.bucket, function (x) { state.bucket = x; saveViewPrefs(); rememberView(); render(true); }));
     var sports = Array.from(new Set(held.map(function (c) { return c.sport; }).filter(Boolean))).sort();
     var tools = el('<div class="inv-tools"><label class="search">' + icon("search") + '<input type="search" aria-label="Search inventory" placeholder="Player, set, team or number" value="' + esc(state.q) + '"></label><select aria-label="Sort inventory">' + SORTS.map(function (s) { return '<option value="' + s[0] + '"' + (state.sort === s[0] ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + '</select><div class="layout-toggle" role="group" aria-label="Layout"><button type="button" aria-label="Card grid" aria-pressed="' + (state.inventoryLayout !== "list") + '" class="' + (state.inventoryLayout !== "list" ? "on" : "") + '">' + icon("grid") + '</button><button type="button" aria-label="List" aria-pressed="' + (state.inventoryLayout === "list") + '" class="' + (state.inventoryLayout === "list" ? "on" : "") + '">' + icon("list") + "</button></div></div>");
-    w.appendChild(tools);
-    var CHIPS = [["all", "All"], ["graded", "Graded"], ["raw", "Raw"], ["auto", "Autos"], ["numbered", "Numbered"], ["rookie", "Rookies"], ["listed", "On eBay"], ["lot", "Lot ready"], ["missing", "No cost yet"]].concat(sports.map(function (s) { return ["sport:" + s, s]; }));
+    var sort=tools.querySelector("select"), layouts=tools.querySelector(".layout-toggle");
+    sort.add(new Option("Photos first","photos"),0);
+    if(casePrefs.photos && state.sort==="val-desc")sort.value="photos";
+    layouts.appendChild(el('<button type="button" aria-label="Detailed display">'+icon("stack")+'</button>'));
+    var search=tools.querySelector("input");
+    search.placeholder="Player, set, cert or SKU";
+    gallery.appendChild(tools);
+    var CHIPS = [["all", "All"], ["graded", "Graded"], ["raw", "Raw"], ["auto", "Autos"], ["numbered", "Numbered"], ["rookie", "Rookies"], ["listed", "On eBay"], ["unlisted", "Unlisted"], ["lot", "Lot ready"], ["missing", "No cost yet"]].concat(sports.map(function (s) { return ["sport:" + s, s]; }));
     var chipRow = el('<div class="chip-row" role="group" aria-label="Filter inventory"></div>');
     filterBody.appendChild(chipRow);
-    w.appendChild(filterBox);
+    var facets=["team","year","set","grade"];
+    function attr(c,k){return k==="grade"?caseGrade(c):String(c[k]||"");}
+    var fields=el('<div class="cv-extra-fields"></div>');
+    facets.forEach(function(k){
+      var label=el('<label>'+k[0].toUpperCase()+k.slice(1)+'<select><option value="">All</option></select></label>');
+      var select=label.querySelector("select");
+      Array.from(new Set(held.map(function(c){return attr(c,k);}))).filter(Boolean).sort().forEach(function(v){select.add(new Option(v,v));});
+      select.value=caseFilter[k]||"";
+      select.onchange=function(){caseFilter[k]=select.value;update();};
+      fields.appendChild(label);
+    });
+    filterBody.appendChild(fields);
+    var picker=el('<div class="cv-quick" role="group" aria-label="Collection views"></div>');
+    ["All","With photos","Favorites","Protected","Needs photo"].forEach(function(k){
+      var chip=el('<button type="button">'+k+'</button>');
+      chip.onclick=function(){caseFilter.view=k;update();};picker.appendChild(chip);
+    });
+    gallery.appendChild(picker);
+    filterBody.appendChild(el('<p class="cv-case-note">Protected follows your lot settings. Favorites are personal bookmarks and do not change those settings.</p>'));
+    var saved=el('<div class="cv-saved"><label>Save this view on this device<input placeholder="View name" maxlength="40"></label><button type="button">Save</button></div>');
+    var savedFields=["bucket","q","sort","inventoryType","inventorySport","inventoryTier","inventoryStatus","inventoryMovement","inventoryLayout","valuePeriod"];
+    var savedRows=el('<div class="cv-saved-rows"></div>');
+    function drawSaved(){
+      savedRows.innerHTML="";
+      casePrefs.views.forEach(function(view,i){
+        var entry=el('<div><button type="button">'+esc(view.label)+'</button><button type="button" aria-label="Delete saved view '+esc(view.label)+'">×</button></div>');
+        entry.firstChild.onclick=function(){
+          caseFilter=Object.assign({},view.filter);
+          savedFields.forEach(function(k){if(typeof view[k]==="string")state[k]=view[k];});
+          casePrefs.photos=view.photos;casePrefs.detail=view.detail;caseSave();
+          state.inventoryFilters=false;saveViewPrefs();render();
+        };
+        entry.lastChild.onclick=function(){casePrefs.views.splice(i,1);caseSave();drawSaved();};
+        savedRows.appendChild(entry);
+      });
+    }
+    saved.lastChild.onclick=function(){
+      var name=saved.querySelector("input"), row={label:name.value.trim()||"View "+(casePrefs.views.length+1),filter:Object.assign({},caseFilter),photos:casePrefs.photos,detail:casePrefs.detail};
+      savedFields.forEach(function(k){row[k]=state[k];});
+      casePrefs.views.push(row);caseSave();drawSaved();name.value="";
+    };
+    drawSaved();filterBody.appendChild(saved);filterBody.appendChild(savedRows);
+    filterBox.querySelector("summary span").textContent="Team, year, set & saved views";
+    gallery.appendChild(filterBox);
     var count = el('<p class="inv-count" aria-live="polite"></p>'), results = el("<div></div>");
-    w.appendChild(count); w.appendChild(results);
+    var status=el('<div class="cv-case-status"></div>');
+    var reset=el('<button type="button">Reset</button>');
+    function resetFilters(){
+      caseReset();state.q="";state.bucket="All";state.inventoryMovement="all";state.inventoryStatus="all";
+      state.inventorySport="all";state.inventoryType="all";state.inventoryTier="all";state.inventoryFilters=false;
+      saveViewPrefs();render();
+    }
+    reset.onclick=resetFilters;status.appendChild(count);status.appendChild(reset);
+    gallery.appendChild(status);gallery.appendChild(results);
     function chipOn(k) {
       if (k === "all") return state.inventoryType === "all" && state.inventoryStatus === "all" && state.inventorySport === "all" && state.inventoryTier === "all";
       if (k.indexOf("sport:") === 0) return state.inventorySport === k.slice(6);
-      if (["listed", "lot", "missing"].indexOf(k) >= 0) return state.inventoryStatus === k;
+      if (["listed", "unlisted", "lot", "missing"].indexOf(k) >= 0) return state.inventoryStatus === k;
       return state.inventoryType === k;
     }
     function drawChips() {
@@ -1018,9 +1388,9 @@
         var b = el('<button type="button" class="fchip' + (on ? " on" : "") + '" aria-pressed="' + on + '">' + esc(ch[1]) + "</button>");
         b.onclick = function () {
           var k = ch[0];
-          if (k === "all") { state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventorySport = "all"; state.inventoryTier = "all"; }
+          if (k === "all") { caseReset();fields.querySelectorAll("select").forEach(function(s){s.value="";});state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventorySport = "all"; state.inventoryTier = "all"; }
           else if (k.indexOf("sport:") === 0) state.inventorySport = chipOn(k) ? "all" : k.slice(6);
-          else if (["listed", "lot", "missing"].indexOf(k) >= 0) state.inventoryStatus = chipOn(k) ? "all" : k;
+          else if (["listed", "unlisted", "lot", "missing"].indexOf(k) >= 0) state.inventoryStatus = chipOn(k) ? "all" : k;
           else state.inventoryType = chipOn(k) ? "all" : k;
           saveViewPrefs(); drawChips(); drawTier(); update();
         };
@@ -1035,7 +1405,12 @@
     });
     function matches(c) {
       var st = state.inventoryStatus, ty = state.inventoryType, move = cardMovement(c);
-      return (state.bucket === "Merch" ? c.is_merch : state.bucket === "Cards" ? !c.is_merch : true) && matchQuery(c) &&
+      if(!facets.every(function(k){return !caseFilter[k]||caseFilter[k]===attr(c,k);}))return false;
+      if(caseFilter.view==="With photos"&&!c.image || caseFilter.view==="Needs photo"&&c.image ||
+          caseFilter.view==="Favorites"&&!caseStar(c) || caseFilter.view==="Protected"&&!Selling.protectedCard(c,workspace.limit,workspace.includeSpecial)) return false;
+      var tokens=String(state.q||"").trim().toLowerCase().split(/\s+/);
+      var extended=[c.cert,c.serial_run?"/"+c.serial_run:"",c.player,c.sku,c.line,c.team,caseGrade(c),c.title].join(" ").toLowerCase();
+      return (state.bucket === "Merch" ? c.is_merch : state.bucket === "Cards" ? !c.is_merch : true) && (matchQuery(c)||tokens.every(function(t){return extended.includes(t);})) &&
         (state.inventoryMovement === "all" || move.direction === state.inventoryMovement) &&
         (state.inventorySport === "all" || c.sport === state.inventorySport) &&
         (state.inventoryTier === "all" || ((Selling.reference(c) || 0) > 0 && tierKey(c) === state.inventoryTier)) &&
@@ -1044,23 +1419,52 @@
     }
     function update() {
       var shown = held.filter(matches);
+      picker.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x.textContent===(caseFilter.view||"All")));});
+      var mode=state.inventoryLayout==="list"?1:casePrefs.detail?2:0;
+      layouts.querySelectorAll("button").forEach(function(x,i){x.setAttribute("aria-pressed",String(i===mode));x.classList.toggle("on",i===mode);});
+      gallery.classList.toggle("cv-detail-view",mode===2);
+      reset.hidden=shown.length===held.length&&(!caseFilter.view||caseFilter.view==="All")&&!state.q&&!facets.some(function(k){return caseFilter[k];})&&state.inventoryMovement==="all";
       results.innerHTML = "";
       count.innerHTML = "<b>" + shown.length + "</b> " + (shown.length === 1 ? "item" : "items") + (state.q ? " matching “" + esc(state.q) + "”" : "") + " · " + money0(sumRef(shown)) + " saved value · " + esc(state.valuePeriod === "ALL" ? "available history" : state.valuePeriod + " changes");
       if (!shown.length) {
         var empty = emptyPanel("No matching cards", "Clear the filters or try another player, team or set.");
+        caseInspector(null,pane);
         var clear = el('<button class="button secondary" type="button">Clear filters</button>');
-        clear.onclick = function () { state.q = ""; state.bucket = "All"; state.inventoryMovement = "all"; state.inventoryStatus = "all"; state.inventorySport = "all"; state.inventoryType = "all"; state.inventoryTier = "all"; saveViewPrefs(); render(); };
+        clear.onclick = resetFilters;
         empty.appendChild(clear); results.appendChild(empty); return;
       }
       var list = sortCards(shown, state.sort);
+      if(sort.value==="photos")list.sort(function(a,b){return Number(!!b.image)-Number(!!a.image);});
       if (state.inventoryLayout === "list") { var box = el('<div class="inv-list"></div>'); list.forEach(function (c) { box.appendChild(cardRow(c)); }); results.appendChild(box); }
       else { var grid = el('<div class="inv-grid' + (list.every(function (c) { return c.is_merch; }) ? " flat" : "") + '"></div>'); list.forEach(function (c) { grid.appendChild(slabTile(c)); }); results.appendChild(grid); }
+      function select(c){
+        caseSelect(c.sku);
+        results.querySelectorAll("button[data-sku]").forEach(function(btn){btn.setAttribute("aria-pressed",String(btn.dataset.sku===caseSKU));});
+        caseInspector(c,pane);pane.scrollTop=0;
+      }
+      results.querySelectorAll("button[data-sku]").forEach(function(btn,i){
+        var c=list[i], amount=Selling.reference(c);
+        btn.style.setProperty("--case-team",teamColors(c.team)[0]);
+        if(caseStar(c))btn.classList.add("cv-starred");
+        if(amount==null){var v=btn.querySelector(".tile-money b,.row-money b");if(v)v.textContent="—";}
+        if(mode===2)btn.querySelector(".tile-meta").appendChild(el('<span class="cv-more">Cost '+caseCash(Selling.cost(c))+' · est. net profit '+caseCash(caseNet(c))+'<br>'+esc(c.sku)+'</span>'));
+        btn.onclick=function(){
+          var again=caseSKU===c.sku;select(c);
+          if(getComputedStyle(pane).display==="none"||again)openModal(c);
+        };
+      });
+      select(list.find(function(c){return c.sku===caseSKU;})||list[0]);
     }
+    gallery.addEventListener("case-favorite",function(){
+      if(caseFilter.view==="Favorites"){update();return;}
+      results.querySelectorAll("button[data-sku]").forEach(function(btn){btn.classList.toggle("cv-starred",caseStar(findCard(btn.dataset.sku)));});
+      var current=findCard(caseSKU);if(current){var star=pane.querySelector(".cv-case-actions button");if(star){star.textContent=caseStar(current)?"★ Favorite":"☆ Favorite";star.setAttribute("aria-pressed",String(caseStar(current)));}}
+    });
     tools.querySelector("input").oninput = function () { state.q = this.value; update(); };
-    tools.querySelector("select").onchange = function () { state.sort = this.value; saveViewPrefs(); update(); };
+    tools.querySelector("select").onchange = function () { casePrefs.photos=this.value==="photos";caseSave();state.sort=casePrefs.photos?"val-desc":this.value;saveViewPrefs();update(); };
     tools.querySelectorAll(".layout-toggle button").forEach(function (b, i) {
       b.onclick = function () {
-        state.inventoryLayout = i ? "list" : "grid";
+        casePrefs.detail=i===2;caseSave();state.inventoryLayout = i===1 ? "list" : "grid";
         tools.querySelectorAll(".layout-toggle button").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
         saveViewPrefs(); update();
       };
@@ -1100,16 +1504,275 @@
       (prem != null ? '<div class="premium"><div class="premium-line"><span>' + (prem >= 0 ? "Saved value is " + Math.round(ref / ask * 100) + "% of your ask" : "Your ask is below the saved value") + "</span><b>" + (prem >= 0 ? "+" : "−") + Math.abs(Math.round(prem * 100)) + "%</b></div>" + Charts.meter(Math.min(ref, ask), Math.max(ref, ask), { label: "Saved value versus your ask" }) + "</div>" : "") +
       (builtPlanBlock(c) || "") + '<p class="section-note">' + (o.confirmed_at ? "Last confirmed " + esc(savedDate(o.confirmed_at)) + ". " : "") + 'Offers from your eBay emails show here.</p><div class="button-row"><button class="button small" type="button">Price plan</button>' + (o.url ? '<a class="button secondary small" href="' + safeBuyLink(o.url) + '" target="_blank" rel="noopener">Open listing' + icon("external") + "</a>" : "") + "</div></article>");
     p.querySelector("button").onclick = function () { openSellPlan(c); };
+    var trial = el('<button type="button" class="button secondary small">Simulate</button>');
+    trial.onclick = function () { openOfferDesk(c); };
+    p.lastElementChild.appendChild(trial);
     return p;
   }
+
+  // Offer comparisons live in this tab's memory. They never change a plan,
+  // listing, cost, valuation or marketplace order.
+  var deskChoice = {sku:null, trials:new Map(), picks:new Map(), pins:new Map()};
+  function openOfferDesk(card, selectedEmail) {
+    deskChoice.sku = typeof card === 'string' ? card : card && card.sku;
+    if (selectedEmail) deskChoice.picks.set(deskChoice.sku,selectedEmail.receivedAt+'-'+selectedEmail.amount);
+    delete journey.positions['sell:offers'];
+    goSell('offers');
+    window.scrollTo(0,0);
+  }
+
+  // Find the first cent at which the existing planner meets a proceeds goal.
+  // If the fee curve is non-monotone or incomplete, leave that price unknown.
+  function deskFloor(card, terms, minimum) {
+    if (minimum == null || Object.values(terms).some(x=>x==null) ||
+        Math.max(terms.feeRate,terms.feeRateAbove)*(1+terms.buyerTax/100)+terms.promotion >= 100) return null;
+    const proceeds = cents => Selling.lotQuote([card],Object.assign({},terms,{price:cents/100})).proceeds;
+    let lo=1, hi=100000000;
+    if (proceeds(hi)==null || proceeds(hi)<minimum) return null;
+    while (lo<hi) {
+      const mid=Math.floor((hi+lo)/2);
+      if (proceeds(mid)>=minimum) hi=mid; else lo=mid+1;
+    }
+    return lo/100;
+  }
+  function deskMath(c, t, offer) {
+    const terms = Selling.normalizeOffer({amount:t.price, acquisitionCost:t.basis,
+      minimumNet:t.minimum, assumptions:t.fees});
+    const trial=Selling.offerQuote(c,terms);
+    const original=offer==null ? null : Selling.offerQuote(c,Object.assign({},terms,{amount:offer}));
+    const cost=trial.costCount===1 ? trial.knownCost : null;
+    return {terms,trial,original,cost,breakEven:deskFloor(c,terms.assumptions,cost),
+      goal:deskFloor(c,terms.assumptions,terms.minimumNet)};
+  }
+  function deskRecords(cards) {
+    const rows=cards.filter(Selling.held).map(c=>{
+      const saved=(workspace.plans[c.sku]||{}).offer, emails=Selling.emailOffers(c);
+      const live=Selling.liveOffer(c), latest=emails[0];
+      let local=null;
+      if (saved) {try {local=Selling.normalizeOffer(saved);} catch(e) {}}
+      const priority=saved?0:live?1:latest?(Selling.cost(c)!=null?2:3):4;
+      return {c,local,bad:!!saved&&!local,emails,live,priority,at:live?live.expires:latest?-latest.at:0};
+    }).filter(r=>r.priority<4 || Selling.listed(r.c));
+    return rows.sort((a,b)=>a.priority-b.priority||a.at-b.at||String(a.c.player).localeCompare(String(b.c.player)));
+  }
+  function deskStart(c, entry, local) {
+    const ask=Selling.listed(c)?Selling.amount((c.owner_listing||{}).asking_price):null;
+    const fees=local?Object.assign({},local.assumptions):defaultOfferAssumptions();
+    const plan=entry?Selling.builtPlan(c,fees,entry.live?Date.now():entry.at):null;
+    const match=plan&&plan.offer&&plan.offer.at===entry.at&&plan.offer.amount===entry.amount;
+    const counter=local?local.counterAmount:match?plan.counter:null;
+    return {fees,price:counter??ask??entry?.amount??local?.amount??'',basis:local?.acquisitionCost??'',
+      minimum:local?.minimumNet??'',counter};
+  }
+  function offerDesk() {
+    clearTimeout(offerDesk.wake);
+    const rows=deskRecords(state.data.cards);
+    if (!rows.length) return emptyPanel('No offers or listings yet','Choose Plans to review cards or Drafts to prepare a Buy It Now listing.');
+    const root=el('<section class="od" aria-label="Offer simulator"></section>');
+    const usd=(v,compact=false)=>v==null||!Number.isFinite(v)?'—':
+      (v<0?'−':'')+(compact&&Number.isInteger(v)?money0(Math.abs(v)):money(Math.abs(v)));
+    const signed=v=>(v>0?'+':'')+usd(v);
+    const btn=(action,label,active)=>`<button type="button" data-od="${action}"${active==null?'':' aria-pressed="'+!!active+'"'}>${label}</button>`;
+    const line=(label,v,cls='')=>`<div class="od-line ${cls}"><span>${label}</span><b>${v}</b></div>`;
+    const datum=(label,v,cls='')=>`<div class="od-cell ${cls}"><small>${label}</small><b>${v}</b></div>`;
+    const opt=(label,i,selected)=>`<option value="${i}"${selected?' selected':''}>${esc(label)}</option>`;
+    const field=(k,label,v,placeholder='')=>`<label>${label}<input data-od-field="${k}" type="number" inputmode="decimal"
+      min="${k==='price'||k==='feeThreshold'?'0.01':'0'}" step="any" placeholder="${esc(placeholder)}" value="${esc(v??'')}"></label>`;
+    let current;
+    function details() {
+      const row=rows.find(r=>r.c.sku===deskChoice.sku)||rows[0];
+      const {c,local,bad,emails,live}=row, listing=c.owner_listing||{}, sku=c.sku;
+      const ask=Selling.listed(c)?Selling.amount(listing.asking_price):null, ref=Selling.reference(c);
+      const options=[];
+      if(local) options.push({key:'plan',label:'Private plan · '+usd(local.amount),local});
+      emails.forEach(e=>options.push({key:e.receivedAt+'-'+e.amount,label:usd(e.amount)+' · '+savedDate(e.receivedAt),entry:e}));
+      const choice=options.find(o=>o.key===deskChoice.picks.get(sku))||options.find(o=>o.local)||
+        options.find(o=>o.entry.at===live?.at&&o.entry.amount===live?.amount)||options[0]||{key:'price'};
+      const {entry}=choice, owned=choice.local, offer=owned?owned.amount:entry?.amount;
+      const key=JSON.stringify([sku,choice.key,owned&&[owned.amount,owned.counterAmount,owned.assumptions,owned.minimumNet,owned.acquisitionCost]]);
+      const t=deskChoice.trials.get(key)||deskStart(c,entry,owned);
+      deskChoice.trials.set(key,t);
+      deskChoice.sku=sku;
+      const comps=Selling.soldRows(c), ev=Selling.soldEvidence(c), age=Selling.listingAge(c);
+      const max=Math.ceil(Math.max(offer||0,ask||0,ref||0,10)*1.35);
+      const prices=[['Offer',offer],['Saved',ref],['Ask',ask]].filter(a=>a[1]!=null);
+      current={c,t,key,options,prices,comps,offer,max,entry,owned};
+      const picker=`<label class="od-select"><span>Listing or plan</span><select data-od-select="card">
+        ${rows.map((r,i)=>opt([r.c.player,r.c.sku,r.local?'Private':r.emails.length?'Offers':'Listing'].join(' · '),i,r===row)).join('')}</select></label>`;
+      const status=`<div class="od-source">
+        ${options.length?`<label class="od-select"><span>Offer</span><select data-od-select="offer">${options.map((o,i)=>opt(o.label,i,o===choice)).join('')}</select></label>`:''}
+        <p data-od-stamp></p>
+        ${bad?'<p class="od-warn">Private plan unreadable. Review it under Plans.</p>':''}
+        ${local&&!owned?'<p class="od-warn">Email replay only. Your private plan remains in place.</p>':''}</div>`;
+      const id=`<button type="button" data-od="inspect">${thumb(c)}<span><small>${esc([c.team||c.sport,sku].filter(Boolean).join(' · '))}</small>
+        <strong>${esc(c.player)}</strong>${esc(subline(c))}<span class="od-accent">Inspect ${c.is_merch?'item':'card'} →</span></span></button>`;
+      const ladder=`<div class="od-ladder">${prices.map(([k,v],i)=>btn('test-'+i,
+        `<span>${k}</span><i><i style="width:${100*v/Math.max(1,...prices.map(p=>p[1]))}%"></i></i><b>${usd(v,true)}</b>`)).join('')}</div>
+        <p>${esc(referenceLabel(c))}${age==null?'':' · '+age+' days listed'}${ask!=null&&ref>0?' · Ask '+(ask>ref?'+':'')+Math.round(100*(ask/ref-1))+'% vs saved':''}</p>`;
+      const evidence=`<div class="od-evidence"><h3>Recorded sales</h3><p>${ev.count} in 90 days · ${comps.length} on file</p>
+        ${comps.length?`<div class="od-pins">${comps.map((a,i)=>btn('pin-'+i,usd(a.p,true)+'<small>'+esc(savedDate(a.d))+'</small>',deskChoice.pins.get(sku)===a.d+'|'+a.p)).join('')}</div><p>Tap a sale to pin it next to your estimate.</p>`:''}
+        ${ev.fresh?'':`<p class="od-warn">${ev.count?'Limited recent evidence.':comps.length?'All recorded sales are over 90 days old.':'No dated sales on file.'} Verify matching sales before deciding.</p>`}</div>`;
+      const labels={listed:'Listed',ask_stated:'Owner ask',ask_observed:'Observed ask',listing_seen:'Listing seen',offer_received:'Email offer'};
+      const events=(listing.events||[]).filter(e=>e&&Object.hasOwn(labels,e.type)).slice().sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at));
+      const timeline=events.length?`<details class="od-history"><summary>Listing history · ${events.length}</summary>
+        ${events.map(e=>line(labels[e.type]+'<small>'+esc(savedDate(e.occurred_at))+'</small>',usd(Selling.amount(e.price)))).join('')}
+        <p>Saved listing and email records. A recorded offer does not confirm a sale.</p></details>`:'';
+      const fees=[['shipping','Shipping & insurance ($)'],['supplies','Supplies ($)'],['promotion','Promo reserve (%)'],
+        ['feeRate','Selling fee (%)'],['orderFee','Order fee ($)'],['buyerTax','Buyer tax allowance (%)'],['feeThreshold','Fee threshold ($)'],['feeRateAbove','Above threshold (%)']];
+      root.innerHTML=`<div class="od-lead"><span>${rows.filter(r=>Selling.listed(r.c)).length} listings · <span data-od-count></span></span>
+        <b>Simulation only · Nothing is sent</b></div>
+        <div class="od-grid"><div class="od-left">${picker}${id}${status}${ladder}
+          ${btn('jump',offer==null?'Test a price':'Try a counteroffer') }${evidence}${timeline}
+          <div class="od-actions">${btn('plan','Review plan')}${btn('full','Card details')}</div>
+        </div><div class="od-right">
+          <div class="od-ticket" tabindex="-1"><div class="od-head"><h2>${offer==null?'Price test':'Counteroffer'}</h2>${btn('reset','Reset')}</div>
+            <p>${esc(c.player)} · ${esc(c.sku)} · <span data-od-tag></span></p>
+            <div class="od-control">${btn('down','− $5')}${field('price','Trial price ($)',t.price)}${btn('up','+ $5')}</div>
+            <input type="range" aria-label="Trial price slider" data-od-slider min=".01" step=".01" max="${max}">
+            <div class="od-jumps">${prices.map(([k,v],i)=>btn('set-'+i,k+' '+usd(v,true))).join('')}</div>
+            <div data-od-out aria-live="polite"></div>
+            <details><summary>Costs &amp; proceeds floor</summary>
+              <div class="od-fields">${field('basis','Trial cost ($)',t.basis,usd(Selling.cost(c)))}
+              ${field('minimum','Min. proceeds ($)',t.minimum,'Optional')}
+              ${fees.map(([k,v])=>field(k,v,t.fees[k])).join('')}</div>
+              <p>Both scenarios use these costs. Minimum proceeds are before purchase cost. A blank trial cost uses recorded cost when available. Free shipping to the buyer. All estimates are before income tax.</p>
+              ${c.is_merch?'<p class="od-warn">The planner defaults to the card fee rate. The sales ledger uses a separate merchandise rate.</p>':''}
+            </details>
+            ${t.counter!=null?`<p>${owned?'Saved counter':'Planner midpoint adjusted to the saved value and latest ask'} · ${usd(t.counter)}</p>`:''}
+            <p>Local trial only. Changes here never update prices or saved plans.</p>
+          </div></div></div>`;
+      refreshStamp(); update();
+    }
+
+    function refreshStamp() {
+      const {entry,owned,c}=current;
+      const now=Date.now(), tag=root.querySelector('[data-od-tag]');
+      const count=rows.reduce((n,r)=>n+Selling.emailOffers(r.c,now).filter(o=>o.live).length,0);
+      root.querySelector('[data-od-count]').textContent=count+' active email offer'+(count===1?'':'s')+' on file';
+      let note='No email offer on file. Choose a trial price below.';
+      tag.textContent='Trial only';
+      if (owned) {
+        tag.textContent='Private plan';
+        note='Device plan · '+Selling.offerDeadline(owned,now).label+'. Verify on eBay.';
+      } else if (entry) {
+        const active=Selling.emailOffers(c,now).some(e=>e.live&&e.at===entry.at&&e.amount===entry.amount);
+        tag.textContent=active?'Check expiry':'Historical replay';
+        note=(active?'Check availability':'Archived')+' · Email '+offerWhen(entry.at)+'. ';
+        note+=entry.expiryKnown?'Estimated deadline '+offerWhen(entry.expires)+'.':
+          'Deadline unconfirmed. The planner uses a 48-hour window.';
+      }
+      root.querySelector('[data-od-stamp]').textContent=note;
+      clearTimeout(offerDesk.wake);
+      const expiries=rows.flatMap(r=>r.emails.map(e=>e.expires).concat(Date.parse(r.local?.expiresAt))).filter(t=>t>now);
+      if (expiries.length) offerDesk.wake=setTimeout(function(){
+        if (root.isConnected) {
+          rows.forEach(r=>{r.emails=Selling.emailOffers(r.c);r.live=Selling.liveOffer(r.c);});
+          refreshStamp();
+        }
+      }, Math.min(2147483647,Math.min(...expiries)-now+100));
+    }
+    function update() {
+      const {c,offer,t,max,comps}=current;
+      const slider=root.querySelector('[data-od-slider]'), out=root.querySelector('[data-od-out]');
+      slider.max=Math.max(max,Selling.amount(t.price)||0);
+      slider.value=Selling.amount(t.price)||slider.min;
+      let result;
+      try {
+        if (root.querySelector('input[data-od-field]:invalid')) throw new Error();
+        result=deskMath(c,t,offer);
+      } catch(e) { out.innerHTML='<p class="od-warn">Check your amounts. Use positive prices, nonnegative costs and percentages below 100%.</p>'; return; }
+      const {trial:q,original:old,terms,cost,breakEven,goal}=result;
+      const pin=comps.find(a=>deskChoice.pins.get(c.sku)===a.d+'|'+a.p);
+      const vs=`<div class="od-tiles">${old?datum('Offer proceeds',usd(old.proceeds)):''}
+        ${datum('Trial proceeds',usd(q.proceeds),'od-pop')}
+        ${old?datum('Offer profit',signed(old.profit),old.profit<0?'od-loss':''):''}
+        ${datum('Trial profit',signed(q.profit),q.profit<0?'od-loss':'od-pop')}</div>`;
+      const delta=old?.proceeds!=null&&q.proceeds!=null?Selling.round(q.proceeds-old.proceeds):null;
+      const fees=terms.assumptions;
+      const receipt=q.proceeds!=null?`<div class="od-slip">
+        ${line('Trial price',usd(terms.amount))}
+        ${line('Fees incl. '+fees.promotion+'% reserve','−'+usd(q.fees))}
+        ${line('Shipping & insurance','−'+usd(fees.shipping))}
+        ${line('Supplies','−'+usd(fees.supplies))}
+        ${line('Est. proceeds',usd(q.proceeds),'od-total')}
+        ${line(terms.acquisitionCost==null?'Recorded cost':'Trial cost',cost==null?'Missing':'−'+usd(cost))}
+        ${line('Est. profit',signed(q.profit),'od-total'+(q.profit<0?' od-loss':''))}</div>`:
+        `<p class="od-warn">${terms.amount==null?'Enter a positive trial price.':'Complete the costs and rates below to see proceeds.'}</p>`;
+      out.innerHTML=(pin?`<div class="od-pin">Pinned sale · ${usd(pin.p)} · ${esc(savedDate(pin.d))}${pin.recent?'':' · Over 90 days'} ${btn('clear','Clear')}</div>`:'')+
+        '<p class="od-caption">Estimated after expenses</p>'+vs+
+        (delta!=null?`<p class="${delta<0?'od-loss':''}">${signed(delta)} in proceeds vs the ${usd(offer,true)} offer</p>`:'')+
+        (cost==null?'<p class="od-warn">Profit unavailable. Add a trial cost below to model it.</p>':'')+
+        receipt+line('Break-even price',usd(breakEven))+
+        (terms.minimumNet==null?'':line('Price for your net floor',usd(goal))+
+          (q.proceeds!=null?`<p class="${q.proceeds<terms.minimumNet?'od-warn':''}">${q.proceeds<terms.minimumNet?'Below':'Meets'} your proceeds floor.</p>`:''));
+    }
+    function jump() {
+      const ticket=root.querySelector('.od-ticket');
+      ticket.focus({preventScroll:true});
+      ticket.scrollIntoView({block:'nearest'});
+      if (ticket.getBoundingClientRect().top<document.getElementById('masthead').offsetHeight||
+          ticket.getBoundingClientRect().top>innerHeight*.4) ticket.scrollIntoView({block:'start'});
+    }
+    root.onchange=function(e) {
+      const select=e.target.dataset.odSelect;
+      if (!select) return;
+      if (select==='card') deskChoice.sku=rows[+e.target.value].c.sku;
+      else deskChoice.picks.set(current.c.sku,current.options[+e.target.value].key);
+      details();
+      root.querySelector('[data-od-select="'+select+'"]').focus({preventScroll:true});
+    };
+    root.oninput=function(e) {
+      const input=e.target, k=input.dataset.odField, t=current.t;
+      if(input.hasAttribute('data-od-slider')){
+        t.price=input.value;
+        root.querySelector('[data-od-field="price"]').value=t.price;
+      } else if(k) {
+        if(Object.prototype.hasOwnProperty.call(t.fees,k)) t.fees[k]=input.value;
+        else t[k]=input.value;
+      } else return;
+      update();
+    };
+    root.onclick=function(e) {
+      const b=e.target.closest('button[data-od]');
+      if (!b) return;
+      const [op,i]=b.dataset.od.split('-'), {t,key,c,comps,prices}=current;
+      if(op==='inspect')return openModal(c);
+      if(op==='plan')return openSellPlan(c);
+      if(op==='full')return openModal(c);
+      if(op==='jump')return jump();
+      if(op==='reset'){deskChoice.trials.delete(key);details();root.querySelector('[data-od="reset"]').focus({preventScroll:true});return;}
+      if(op==='pin'||op==='clear'){
+        const target=comps[i], value=target&&target.d+'|'+target.p;
+        if(!value||deskChoice.pins.get(c.sku)===value) deskChoice.pins.delete(c.sku);
+        else deskChoice.pins.set(c.sku,value);
+        root.querySelectorAll('.od-pins button').forEach((x,index)=>{
+          const a=comps[index];x.setAttribute('aria-pressed',String(deskChoice.pins.get(c.sku)===a.d+'|'+a.p));
+        });
+        update();
+        if(op==='pin'&&document.documentElement.dataset.split==='phone')jump();
+        return;
+      }
+      if(op==='set'||op==='test') t.price=prices[i][1];
+      else if(op==='up'||op==='down')t.price=Math.max(.01,Selling.round((Selling.amount(t.price)||0)+(op==='up'?5:-5)));
+      else return;
+      root.querySelector('[data-od-field="price"]').value=t.price;
+      update();
+      if(op==='test'&&document.documentElement.dataset.split==='phone')jump();
+      if(op==='test')root.querySelector('.od-right').scrollTop=0;
+    };
+    details();
+    return root;
+  }
+
   function viewSell() {
     var wrap = el('<div class="view sell-view"></div>'), mode = state.sellMode || "plan";
     var items = Selling.premium(state.data.cards, workspace.plans, workspace.limit, null, workspace.includeSpecial), batch = eligibleCards(), listed = state.data.cards.filter(Selling.listed);
-    wrap.appendChild(pageHead("Sell", "Bundle the small cards into lots. Plan the valuable ones one at a time."));
-    var exchange = el('<div class="offer-exchange-entry"><span>Got an offer plan from Jarvis or your assistant?</span><button class="button secondary small" type="button">Import offer plan</button></div>');
+    wrap.appendChild(pageHead("Sell", "Buy It Now with Best Offer"));
+    var exchange = el('<div class="offer-exchange-entry"><span>Private plan on this device</span><button class="button secondary small" type="button">Import offer plan</button></div>');
     exchange.querySelector("button").onclick = openOfferImport;
+    wrap.appendChild(segment([["offers", "Offers"], ["plan", "Plans", items.length], ["lots", "Lots", batch.length], ["listings", "On eBay", listed.length], ["drafts", "Drafts", workspace.lots.length+state.data.cards.filter(function(c){return !c.sold&&!Selling.listed(c)&&(workspace.plans[c.sku]||{}).listingDraft;}).length]], mode, function (x) { rememberView(); state.sellMode = x; render(true); }));
+    if (mode === "offers") { wrap.appendChild(offerDesk()); wrap.appendChild(exchange); return wrap; }
     wrap.appendChild(exchange);
-    wrap.appendChild(segment([["plan", "Plans", items.length], ["lots", "Lots", batch.length], ["listings", "On eBay", listed.length], ["drafts", "Drafts", workspace.lots.length+state.data.cards.filter(function(c){return !c.sold&&!Selling.listed(c)&&(workspace.plans[c.sku]||{}).listingDraft;}).length]], mode, function (x) { rememberView(); state.sellMode = x; render(true); }));
     if (mode === "lots") { wrap.appendChild(lotBuilder()); return wrap; }
     if (mode === "drafts") { wrap.appendChild(savedLotDrafts()); return wrap; }
     if (mode === "listings") {
@@ -1315,11 +1978,280 @@
     }
     return p;
   }
+
+  // Interactive Results. Keep exploration state apart from the catalog and all owner stores.
+  function exchangeResults(view, group, basis, metric) {
+    state.exchange = {view:view || 'Map', group:group || 'Player', basis:basis || 'Value', metric:metric || 'net'};
+    journey.positions.value = 0;
+    setTab('value');
+  }
+
+  function exchangeExplorer() {
+    const S=Selling, M=Movement, D=state.data, policy=salePolicy();
+    const held=heldCards(), sold=D.cards.filter(c=>!S.held(c));
+    const st=state.exchange=Object.assign({
+      view:'Map', group:'Player', basis:'Value', pick:'all', metric:'net', month:'',
+      point:-1, trend:'matched', period:state.valuePeriod, left:0, right:0
+    },state.exchange);
+    if(st.period!==state.valuePeriod){st.period=state.valuePeriod;st.point=-1;st.trend='matched'}
+    const money=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+    const grade=c=>c.is_merch?'Memorabilia':c.graded?[c.grader,c.grade].filter(Boolean).join(' ')||'Graded':'Raw';
+    const dateLabel=savedDate;
+    const root=el('<section class="ix-block" aria-label="Interactive results"><div class="ix-nav ix"></div><div class="ix-work"><section class="ix ix-tools" aria-label="Explore totals"></section><section class="ix ix-details" aria-label="Matching records" tabindex="-1"></section></div></section>');
+    const nav=root.querySelector('.ix-nav'), leftPane=root.querySelector('.ix-tools'), rightPane=root.querySelector('.ix-details');
+    const total = (arr,f)=>arr.length?S.round(arr.reduce((v,x)=>v+f(x),0)):null;
+    const soldRow=c=>S.saleBreakdown(c,policy);
+    const heldRow=c=>!(S.reference(c)>0&&S.cost(c)>0)?null:S.saleBreakdown({sku:c.sku,sold:true,sold_price:c.asking_price,cost:c.cost},policy);
+    const signed=moveMoney;
+    const tone=n=>n==null?'':n<0?'ix-loss':n>0?'ix-gain':'';
+    const compactDate=d=>d?dateLabel(d).split(',')[0]:'Undated';
+    const percent=(v,t)=>v!=null&&t>0?(v/t*100).toFixed(1)+'%':'—';
+    const initialPair=s=>String(s||'').split(/[ /]+/).map(w=>w.slice(0,1)).slice(0,2).join('');
+    const action=(key,v)=>'data-ix="'+key+'" data-ix-val="'+esc(JSON.stringify(v))+'"';
+    function chips(key,entries,chosen,cls=''){
+      return '<div class="ix-chips '+cls+'">'+entries.map(([val,label])=>'<button '+action(key,val)+' aria-pressed="'+(val===chosen)+'">'+esc(label)+'</button>').join('')+'</div>';
+    }
+    const note=s=>'<p class="ix-note">'+s+'</p>';
+    const cap=s=>'<div class="ix-cap">'+s+'</div>';
+    const wrap=s=>'<div class="ix-box">'+s+'</div>';
+    const title=(l,r='')=>'<div class="ix-line"><h3>'+esc(l)+'</h3><small>'+r+'</small></div>';
+    const stat=(label,value,sub,cls='')=>'<div class="ix-stat">'+cap(label)+'<strong class="'+cls+'">'+value+'</strong><small>'+sub+'</small></div>';
+    function row(c,value,sub,cls='',tag=''){
+      return '<button type="button" class="ix-row" data-ix-card="'+esc(c.sku)+'"><span class="ix-img">'+(c.image?'<img src="'+esc(c.image)+'" loading="lazy" decoding="async" alt="">':'<span aria-hidden="true">'+esc(initialPair(c.player))+'</span>')+'</span><span><b>'+esc(c.player)+'</b><small>'+esc(c.sku)+' · '+esc(grade(c))+'</small>'+(tag?'<small>'+tag+'</small>':'')+'</span><span><b class="'+cls+'">'+value+'</b><small>'+sub+'</small></span></button>';
+    }
+    const evidence = {sold:'Sold basis',psa:'PSA estimate',est_sold:'Ask estimate',asking:'Ask / manual'};
+    const groups = {
+      Player:c=>c.player, Team:c=>c.team, Grade:c=>grade(c), Sport:c=>c.sport, Source:c=>Object.hasOwn(evidence,c.price_basis)?evidence[c.price_basis]:'Unspecified', Listing:c=>S.listed(c)?'Listed':'Unlisted'
+    };
+    function abbrev(g,k){
+      if(g.other)return 'Others';
+      const l=g.label;
+      if(k==='Player')return l.split(' / ').map(a=>a.split(' ').at(-1)).join(' / ');
+      return l;
+    }
+    /* Place tangent circles with radius proportional to the square root of value.
+       Optimize the occupied rectangle for a 4:3 display without resizing individual circles. */
+    function bubbles(vals){
+      const cs=[];
+      const bounds=a=>{
+        let x1=Math.min(...a.map(p=>p.x-p.r)),x2=Math.max(...a.map(p=>p.x+p.r)),y1=Math.min(...a.map(p=>p.y-p.r)),y2=Math.max(...a.map(p=>p.y+p.r));
+        return {w:x2-x1,h:y2-y1,x:x1,y:y1};
+      };
+      vals.map((v,i)=>({id:i,r:Math.sqrt(v)})).sort((a,b)=>b.r-a.r).forEach(({id,r})=>{
+        let best={id,r,x:0,y:0},score=Infinity;
+        for(const c of cs)for(let i=0;i<96;i++){
+          let a=i*Math.PI/48,x=c.x+(r+c.r)*Math.cos(a),y=c.y+(r+c.r)*Math.sin(a);
+          if(cs.some(p=>Math.hypot(p.x-x,p.y-y)+1e-7<p.r+r))continue;
+          const candidate={x,y,r,id};
+          const {w,h}=bounds([...cs,candidate]);
+          const n=Math.max(w,h*4/3)+0.14*(w+h)+Math.hypot(x,y)*0.026;
+          if(n<score){score=n;best=candidate}
+        }
+        cs.push(best);
+      });
+      const b=bounds(cs),sc=Math.min(400/b.w,300/b.h);
+      return cs.map(p=>({id:p.id,x:200+(p.x-p.r-b.x-b.w/2)*sc,y:150+(p.y-p.r-b.y-b.h/2)*sc,w:p.r*2*sc,h:p.r*2*sc}));
+    }
+    function allocation(st){
+      const cost=st.basis==='Cost',f=cost?S.cost:S.reference;
+      const usable=held.filter(c=>f(c)!=null), excluded=held.filter(c=>f(c)==null), all=total(usable,f);
+      const bins=new Map();
+      for(const c of usable){
+        const key=String(groups[st.group](c)||'Unspecified');
+        if(!bins.has(key))bins.set(key,[]);
+        bins.get(key).push(c);
+      }
+      let binsArr=[...bins].map(([label,rows])=>({rows,label,value:total(rows,f)})).sort((a,b)=>b.value-a.value);
+      const n=binsArr.length;
+      if(n>9){
+        let rows=binsArr.splice(8).flatMap(x=>x.rows);
+        binsArr.push({label:'Other '+st.group.toLowerCase()+'s',rows,value:total(rows,f),other:true});
+      }
+      // Persist the group by name across a changed cost or sale, even if its rank changes.
+      if(st.pickName){
+        const index=binsArr.findIndex(g=>g.label===st.pickName);
+        st.pick=index>=0?index:'all';
+      }
+      if(st.pick==='missing'&&!excluded.length)st.pick='all';
+      st.pickName=binsArr[st.pick]?.label||'';
+      const active=st.pick==='missing'&&excluded.length?{label:cost?'Cost missing':'Value missing',rows:excluded,value:null}:binsArr[st.pick]||{label:cost?'Known costs':'Held inventory',rows:usable,value:all};
+      if(!(all>0))return [wrap(title('Allocation')+chips('basis',[['Value','Value'],['Cost','Cost']],st.basis)+note('No positive amounts for this view. Only recorded amounts count.')),wrap(title('Held inventory',held.length+' items')+held.map(c=>row(c,money(f(c)),cost?'Recorded cost':'Saved value')).join(''))];
+      const isBubble=st.view==='Bubbles';
+      const layout=isBubble?bubbles(binsArr.map(g=>g.value)).filter(g=>g.w>0):Charts.treemapLayout(binsArr.map(({value},id)=>({id,value})),0,0,400,300);
+      const heading=cost?'Recorded cost':'Saved value';
+      let graphic='<div class="ix-geometry '+(isBubble?'ix-orbs':'ix-blocks')+'">'+layout.map(({id,x,y,w,h})=>{
+        const g=binsArr[id],name=abbrev(g,st.group),descr=g.label+' · '+money(g.value)+' · '+percent(g.value,all);
+        const alias=({Memorabilia:'Merch',Basketball:'BKB',Baseball:'BB',Soccer:'SOC',Hockey:'HKY',Football:'FB','PSA estimate':'PSA','Ask estimate':'Est.','Ask / manual':'Ask','Sold basis':'Sold'})[name]||((name.length>6||w<84)?initialPair(g.label):name);
+        const nameFits=w>=42&&h>=41, valueFits=w>=91&&h>=91;
+        return '<span aria-hidden="true" class="ix-item ix-color'+id+(name.length>8?' ix-lname':'')+'" '+action('pick',id)+' aria-pressed="'+(st.pick===id)+'" aria-label="'+esc(descr)+'" title="'+esc(descr)+'" style="left:'+x/4+'%;top:'+y/3+'%;width:'+w/4+'%;height:'+h/3+'%"><span>'+(nameFits?'<b class="ix-big-name">'+esc(name)+'</b><b class="ix-brief-name">'+esc(alias)+'</b>':'')+(valueFits?'<small>'+percent(g.value,all)+'</small>':'')+'</span></span>';
+      }).join('')+'</div>';
+      const byGroup=chips('group',Object.keys(groups).map(g=>[g,g]),st.group,'ix-groups');
+      let left=wrap('<div class="ix-line"><span class="ix-small">'+heading+'</span>'+chips('basis',[['Value','Value'],['Cost','Cost']],st.basis)+'</div>'+
+        '<button class="ix-total" '+action('pick','all')+'>'+stat('Held inventory',money(all),usable.length+' of '+held.length+' items · '+n+' '+st.group.toLowerCase()+' groups')+'</button>'+byGroup+graphic+
+        note('Area follows '+heading.toLowerCase()+'. '+(n>9?'Eight largest groups shown separately. ':'')+'Select a group to inspect it.')+
+        (excluded.length?'<button class="ix-exclude" '+action('pick','missing')+'>'+excluded.length+' excluded · '+(cost?'cost':'value')+' missing</button>':'')+
+        '<div class="ix-legend">'+binsArr.map((g,id)=>'<button '+action('pick',id)+' aria-pressed="'+(st.pick===id)+'"><i class="ix-color'+id+'"></i><span>'+esc(g.label)+'</span><b>'+money(g.value)+'</b><small>'+percent(g.value,all)+'</small></button>').join('')+'</div>');
+      const rows=active.rows.slice().sort((a,b)=>(f(b)??0)-(f(a)??0));
+      const covered=rows.map(heldRow).filter(r=>r?.net!=null);
+      const net=total(covered,r=>r.net);
+      let right=wrap(title(active.label,rows.length+(rows.length===1?' item':' items'))+
+        '<div class="ix-statline">'+stat(heading,money(active.value),active.value==null?'Outside chart':percent(active.value,all)+' of shown '+(cost?'cost':'value'))+
+        stat('Est. net if sold',signed(net),covered.length+' with value and cost',tone(net))+'</div>'+
+        (st.pick!=='all'?'<button class="ix-clear" '+action('pick','all')+'>Show full allocation</button>':'')+
+        note('Net uses saved values less cost and estimated selling expenses.'+(st.group==='Player'?' Dual-player items stay together.':'')+' '+esc(D.generated||''))+
+        rows.map(c=>row(c,money(f(c)),cost?'Value '+money(S.reference(c)):'Cost '+money(S.cost(c)),'',esc(c.is_merch?c.item_type:c.set))).join(''));
+      return [left,right];
+    }
+    function sales(st){
+      const monthOf=c=>/^\d{4}-(0[1-9]|1[0-2])-/.test(c.sold_date)?c.sold_date.slice(0,7):'Undated';
+      const months=[...new Set(sold.map(monthOf))].sort();
+      if(!months.includes(st.month))st.month='';
+      const monthLabel=d=>d==='Undated'?d:new Date(d+'-01T12:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+      const salesBy=k=>sold.filter(c=>!k||monthOf(c)===k);
+      const tx=salesBy(st.month).slice().sort((a,b)=>(b.sold_date||'').localeCompare(a.sold_date||''));
+      const m=S.moneySplit(tx,policy);
+      if(!m)return [wrap(title(tx.length?'Partial sale records':'No recorded sales')+note(tx.length?'A price or expense is missing. Inspect the sale records before estimating profit.':'Your first recorded sale will start this chart.')+(st.month?'<button class="ix-clear" '+action('month','')+'>All sales</button>':'')),wrap(tx.map(c=>row(c,money(S.amount(c.sold_price)),dateLabel(c.sold_date))).join('')||note('No transactions in this period.'))];
+      const rows=[['revenue','Sales','price','Recorded'],['paid',m.unknownCost?'Known cost':'Cost','cost',m.unknownCost?m.unknownCost+' costs missing':'Recorded cost'],['fees','Fees','fees',m.realFees+' of '+m.count+' recorded'],['labels','Labels','label',m.realLabels+' of '+m.count+' recorded'],['supplies','Supplies','supplies','Estimated'],['net','Net profit','net',m.unknownCost?'Purchase costs missing':'Estimated after costs']];
+      const selected=rows.find(r=>r[0]===st.metric)||rows.at(-1), f=r=>soldRow(r)?.[selected[2]]??null;
+      const base=Math.max(1,m.revenue,m.paid+m.fees+m.labels+m.supplies),zero=Math.max(0,base-m.revenue);
+      let cursor=m.revenue;
+      const flow=rows.map(([key,label],i)=>{
+        let x=m[key], signedVal=(i>0&&i<5)&&x!=null?-x:x;
+        let start=i===0||i===5?0:cursor;
+        const end=start+(signedVal??0);
+        cursor=end;
+        return '<button class="ix-flowrow ix-step'+i+'" '+action('metric',key)+' aria-pressed="'+(st.metric===key)+'"><span>'+label+'</span><span class="ix-track">'+(x==null||x===0?'':'<i class="'+(key==='net'&&x<0?'ix-negative':'')+'" style="left:'+Math.max(0,(zero+Math.min(start,end))/base*100)+'%;width:'+Math.abs(end-start)/base*100+'%"></i>')+'</span><b>'+money(signedVal)+'</b></button>';
+      }).join('');
+      const sums=months.map(k=>S.moneySplit(salesBy(k),policy));
+      const max=Math.max(...sums.map(s=>Math.max(s?.revenue||0,Math.abs(s?.net||0))),1);
+      let left=wrap(title('Sales breakdown',st.month?monthLabel(st.month):'All dates')+'<div class="ix-statline">'+stat('Gross sales',money(m.revenue),m.count+' recorded')+stat('Est. net profit',money(m.net),m.net==null?'Cost incomplete':percent(m.net,m.revenue)+' margin',tone(m.net))+'</div><div class="ix-flow">'+flow+'</div>'+note('Select a line for its transactions. '+(m.unknownCost?m.unknownCost+' purchase costs missing. ':'')+'Estimated proceeds before purchase costs '+money(S.round(m.revenue-m.fees-m.shipping))+'. Settlement is separate.'))+
+        wrap(title('Months with sales','Gross / Est. net')+
+        '<div class="ix-months">'+months.map((k,i)=>'<button '+action('month',k)+' aria-pressed="'+(st.month===k)+'"><span>'+monthLabel(k)+'</span><span class="ix-pair"><i style="width:'+(sums[i]?.revenue||0)*100/max+'%"></i>'+(sums[i]?.net!=null?'<i class="'+(sums[i].net<0?'ix-negative':'')+'" style="width:'+Math.abs(sums[i].net)*100/max+'%"></i>':'')+'</span><span><b>'+money(sums[i]?.revenue)+'</b><small class="'+tone(sums[i]?.net)+'">'+money(sums[i]?.net)+'</small></span></button>').join('')+'</div>'+
+        '<button class="ix-clear" '+action('month','')+'>All sales · '+sold.length+'</button>');
+      const right=wrap(title(selected[1],st.month?monthLabel(st.month):'All dates')+stat(selected[3],money(m[selected[0]]),tx.length+' sale'+(tx.length===1?'':'s')+' · '+esc(D.generated||''))+
+        tx.map(c=>{
+          let b=soldRow(c),val=f(c);
+          const source=st.metric==='fees'?(b.feesReal?'Recorded':'Estimate'):st.metric==='labels'?(b.labelReal?'Recorded':'Estimate'):st.metric==='supplies'?'Estimate':st.metric==='net'?'Est. net':'Recorded';
+          return row(c,money(val),val==null?'Missing cost':(c.sold_local?'Device · ':'')+source,st.metric==='net'?tone(val):'',dateLabel(c.sold_date));
+        }).join('')+
+        note('Recorded fees and labels take priority. Supplies are estimated. Open a sale for details.'));
+      return [left,right];
+    }
+    function historyView(st){
+      const p=M.portfolio(held,st.period);
+      const big=p.rows.filter(x=>bigMove(x.movement)).sort((a,b)=>Math.abs(b.movement.delta)-Math.abs(a.movement.delta));
+      const chartIndex=st.point>=0&&p.points[st.point]?st.point:p.points.length-1;
+      const point=p.points[chartIndex];
+      const vals=p.points.map(x=>x.v), max=Math.max(...vals),min=Math.min(...vals);
+      const dates=p.points.map(x=>Date.parse(x.d));
+      let chart='';
+      if(p.available){
+        const points=vals.map((v,i)=>[5+90*(dates[i]-dates[0])/(dates.at(-1)-dates[0]),max===min?50:12+76*(max-v)/(max-min)]);
+        const path=points.map(([x,y])=>x+','+y).join(' ');
+        chart='<div class="ix-history"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ixShade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".22"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs><polygon fill="url(#ixShade)" points="5,100 '+path+' 95,100"/><polyline fill="none" points="'+path+'" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>'+
+          points.map(([x,y],i)=>'<i class="ix-dot'+(i===chartIndex&&st.trend==='matched'?' selected':'')+'" data-at="'+i+'" style="left:'+x+'%;top:'+y+'%"></i>').join('')+'</div>'+
+          '<div class="ix-line"><small>'+compactDate(p.startDate)+' · '+money(p.baselineValue)+'</small><small>'+compactDate(p.endDate)+' · '+money(p.currentValue)+'</small></div>'+
+          '<label class="ix-date"><span>Inspect date</span><select aria-label="Inspect saved value on a date">'+p.points.map((v,i)=>'<option value="'+i+'" '+(i===chartIndex?'selected':'')+'>'+dateLabel(v.d)+' · '+money(v.v)+'</option>').join('')+'</select></label>';
+      }
+      const filters={matched:['Matched',p.cohort],big:['$'+MIN_MOVE+'+ moves',big],rising:['Rising',p.risers],falling:['Falling',p.fallers],flat:['Unchanged',p.flat],missing:['Needs history',p.unavailable]};
+      const [label,set]=filters[st.trend],isMatch=st.trend==='matched';
+      // A common source-compatible baseline can precede an item's own period cutoff.
+      const obs=new Map(p.cohort.map(({card:c})=>[c, M.card(c,'ALL').points.find(r=>r.d===point?.d)]));
+      const value=({card:c,movement:m})=>isMatch?obs.get(c)?.p:m.delta;
+      const sources=p.cohort.filter(({card:c})=>obs.get(c)?.applied===false).length;
+      const left=wrap(title('Like-for-like value',p.stale?'Older prices':'Saved prices')+chips('period',M.PERIODS.map(r=>[r.key,r.label]),st.period,'ix-period')+
+        (p.available?stat((p.approximate?'Approx. ':'')+(st.period==='ALL'?'All history':p.periodLabel)+' change',signed(p.delta),(p.pct>0?'+':'')+p.pct.toFixed(2)+'% · '+p.eligible+' of '+held.length+' items',tone(p.delta))+chart+note('Tap a date to see the same holdings at that point. Each item needs a comparable source on every plotted date.'):'<div class="ix-empty"><b>No shared baseline</b>'+note('The group lacks comparable dates. Individual changes may still be available.')+(st.period==='ALL'?'':'<button class="ix-clear" '+action('period','ALL')+'>Check available history</button>')+'</div>')+
+        (p.stale?note('Observations are over eight days old.'):'')+
+        '<div class="ix-filters">'+Object.entries(filters).map(([key,[label,rows]])=>'<button '+action('trend',key)+' aria-pressed="'+(key===st.trend)+'"><span>'+label+'</span><b>'+rows.length+'</b></button>').join('')+'</div>'+
+        note('Rising and falling include small moves. Only individual changes of $'+MIN_MOVE+' or more qualify as movers. A source change or correction restarts the comparison.'));
+      const right=wrap(title(label,st.period==='ALL'?'Available history':esc(st.period))+
+        (isMatch&&point?stat(dateLabel(point.d),money(point.v),p.eligible+' items · '+sources+' carried forward'):set.length?note('Individual comparisons use each item’s own dates. Open an item for its evidence.'):'')+
+        (set.length?set.slice().sort((a,b)=>(Math.abs(value(b))||0)-(Math.abs(value(a))||0)).map(({card:c,movement:m})=>{
+          const v=value({card:c,movement:m});
+          return row(c,isMatch?money(v):signed(v),isMatch?'Saved value':m.available?m.pct.toFixed(1)+'%':'No comparison',isMatch?'':tone(v),
+            isMatch?esc(m.sourceLabel):m.available?(m.stale?'Older · ':'')+compactDate(m.baselineDate)+' – '+compactDate(m.asOf):esc(m.reason));
+        }).join(''):note(isMatch?'No common history for this period. Choose a different period or inspect individual movements.':st.trend==='big'?'No individual move reached $'+MIN_MOVE+' for this period.':'No matching items in this period.')));
+      return [left,right];
+    }
+
+    function draw() {
+      nav.innerHTML=chips('view',['Map','Bubbles','Sales','History'].map(k=>[k,k]),st.view,'ix-tabs');
+      const [left,right]=st.view==='Sales'?sales(st):st.view==='History'?historyView(st):allocation(st);
+      leftPane.innerHTML=left;
+      rightPane.innerHTML='<button type="button" class="ix-return" data-ix="return">↑ Back to chart</button>'+right;
+      rightPane.setAttribute('aria-label',rightPane.querySelector('h3')?.textContent||'Matching records');
+      leftPane.scrollTop=st.left;
+      rightPane.scrollTop=st.right;
+    }
+    function reveal(target){
+      const mast=document.getElementById('masthead');
+      target.style.scrollMarginTop=(mast?mast.offsetHeight+10:100)+'px';
+      target.scrollIntoView({block:'start'});
+    }
+    function select(key,val,origin) {
+      if(key==='period'){
+        state.valuePeriod=val;
+        saveViewPrefs();
+        rememberView();
+        st.left=0; st.right=0; st.trend='matched'; st.point=-1;
+        render(true);
+        document.querySelector('.ix-period [aria-pressed=true]')?.focus({preventScroll:true});
+        return;
+      }
+      if(key==='return'){
+        reveal(root);
+        nav.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+        return;
+      }
+      st[key]=val;
+      if(['pick','basis','group'].includes(key))st.pickName='';
+      if(['basis','group'].includes(key))st.pick='all';
+      if(key==='point')st.trend='matched';
+      if(key==='trend')st.point=-1;
+      if(['basis','group','view'].includes(key))st.left=0;
+      st.right=0;
+      const show=['pick','metric','point','trend','month'].includes(key);
+      const focus=origin?.closest('button,select');
+      draw();
+      if(show&&getComputedStyle(rightPane.firstElementChild).display!=='none'){
+        reveal(rightPane);
+        rightPane.focus({preventScroll:true});
+      }else if(focus){
+        const action=Array.from(root.querySelectorAll('button[data-ix]')).find(btn=>btn.dataset.ix===key&&btn.dataset.ixVal===JSON.stringify(val));
+        const target=key==='point'?root.querySelector('.ix-date select'):action;
+        target?.focus({preventScroll:true});
+      }
+    }
+    root.addEventListener('click',function(ev){
+      const btn=ev.target.closest('[data-ix],[data-ix-card],.ix-history');
+      if(!btn)return;
+      if(btn.hasAttribute('data-ix-card')){
+        const card=D.cards.find(c=>c.sku===btn.dataset.ixCard);
+        if(card)openModal(card);
+      }else if(btn.classList.contains('ix-history')){
+        const dots=Array.from(btn.querySelectorAll('.ix-dot'));
+        const delta=node=>Math.abs((node.getBoundingClientRect().left+node.getBoundingClientRect().right)/2-ev.clientX);
+        if(dots.length)select('point',Number(dots.reduce((a,b)=>delta(a)<delta(b)?a:b).dataset.at),btn);
+      }else{
+        select(btn.dataset.ix,JSON.parse(btn.dataset.ixVal||'null'),btn);
+      }
+    });
+    root.addEventListener('change',function(ev){
+      if(ev.target.matches('.ix-date select'))select('point',Number(ev.target.value),ev.target);
+    });
+    leftPane.addEventListener('scroll',()=>{st.left=leftPane.scrollTop},{passive:true});
+    rightPane.addEventListener('scroll',()=>{st.right=rightPane.scrollTop},{passive:true});
+    draw();
+    requestAnimationFrame(()=>{if(root.isConnected){leftPane.scrollTop=st.left;rightPane.scrollTop=st.right}});
+    return root;
+  }
+
   function viewResults() {
     var cards = state.data.cards, r = Selling.results(cards), held = pricedHeld();
     var sold = cards.filter(function (c) { return c.sold; }).sort(function (a, b) { return String(b.sold_date).localeCompare(String(a.sold_date)); });
     var w = el('<div class="view results"></div>');
     w.appendChild(pageHead("Results", "What you sold, what you made, and what the vault is made of."));
+    w.appendChild(exchangeExplorer());
     var grid = el('<div class="results-grid"></div>');
     w.appendChild(grid);
     [pnlPanel(r, sold), ledgerPanel(sold), concentrationPanel(held), confidencePanel(held), compositionPanel(), listingsPanel(), moversPanel(), mapPanel(held), historyPanel(), costsPanel(r)]
@@ -1399,6 +2331,11 @@
       (c.cert && /psa/i.test(c.grader || "") ? '<a class="button secondary small" href="https://www.psacard.com/cert/' + esc(c.cert) + '" target="_blank" rel="noopener">PSA cert ' + esc(c.cert) + "</a>" : "") + "</div>" +
       '<details class="dsec cardspecs"><summary>Card details and eBay title</summary><dl class="kv">' + kv + '</dl><div class="titlebox"><div class="lab">eBay title</div><div class="val">' + esc(c.title) + "</div></div></details>" +
       "</div></div>";
+    m.querySelector(".detail-media").replaceWith(caseStage(c));
+    caseActions(c,m.querySelector(".detail-side"));
+    if(c.cert)m.querySelector(".detail-tags").appendChild(el('<span class="badge">Cert '+esc(c.cert)+'</span>'));
+    var est=caseNet(c);
+    m.querySelector(".value-block").appendChild(el('<p class="cv-case-net">Est. net profit <b>'+caseCash(est)+'</b><small>'+(est==null?"Needs a sale or saved value, cost and fee inputs.":(c.sold?"Recorded sale":"Sale at saved value")+" less fees, shipping, supplies and cost.")+'</small></p>'));
     if (!c.sold) m.querySelector("#histSec").replaceWith(cardMovementPanel(c));
     else m.querySelector("#histSec").remove();
     m.querySelector("#mClose").onclick = closeModal;
@@ -1433,14 +2370,14 @@
 
   // ---------- shell ----------
   function coinSvg() {
-    return '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs><linearGradient id="cvCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c2"/><stop offset=".38" stop-color="#e2b858"/><stop offset=".62" stop-color="#9c7020"/><stop offset="1" stop-color="#f0cf78"/></linearGradient></defs><circle cx="20" cy="20" r="19" fill="url(#cvCoin)"/><circle cx="20" cy="20" r="15.6" fill="none" stroke="#5a3f0c" stroke-opacity=".6"/><text x="20" y="25.6" text-anchor="middle" font-family="Big Shoulders, Arial Narrow, sans-serif" font-weight="900" font-size="15.5" fill="#3a2805">CV</text></svg>';
+    return '<svg class="coin" viewBox="0 0 35 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 28 2 7l10-4m2 23L10 3l9-1"/><rect x="17" y="5" width="15" height="24" rx="2" fill="currentColor"/><path d="M21 16h7m-3.5-4v8" stroke="var(--ink-1)"/></svg>';
   }
   function shell() {
     document.body.innerHTML = "";
-    document.body.appendChild(el('<div class="masthead" id="masthead"><header class="topbar"><a href="#tab=today" class="brand-home" aria-label="Card Vault home">' + coinSvg() + '<span class="wordmark foil-text">Card Vault</span></a><div class="topbar-actions"><span class="ver" id="verpill" title="App version">' + APP_VERSION + '</span><button class="iconbtn" id="themebtn" type="button"></button><button class="iconbtn" id="settingsbtn" type="button" aria-label="About this app">' + icon("info") + '</button></div></header><div id="tickerSlot"></div></div>'));
+    document.body.appendChild(el('<div class="masthead" id="masthead"><header class="topbar"><a href="#tab=today" class="brand-home" aria-label="Card Vault home">' + coinSvg() + '<span class="wordmark foil-text">Card Vault</span></a><div class="topbar-actions"><span class="ver" id="verpill" title="App version">' + APP_VERSION + '</span><button class="iconbtn" type="button" id="duoLayout" aria-label="Duo layout"><svg class="cv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M12 5C9 4 6 4 2 4v15c4 0 7 0 10 1 3-1 6-1 10-1V4c-4 0-7 0-10 1Zm0 0v15"/></svg></button><button class="iconbtn" id="themebtn" type="button"></button><button class="iconbtn" id="settingsbtn" type="button" aria-label="About this app">' + icon("info") + '</button></div></header><div id="tickerSlot"></div></div>'));
     document.body.appendChild(el('<main id="view"></main>'));
     var nav = el('<nav class="nav dock" aria-label="Main navigation"></nav>');
-    [["today", "Today"], ["sell", "Sell"], ["collection", "Inventory"], ["radar", "Buy"], ["value", "Results"]].forEach(function (t) {
+    [["today", "Today"], ["collection", "Inventory"], ["value", "Results"], ["sell", "Sell"], ["radar", "Buy"]].forEach(function (t) {
       var b = el('<button type="button" data-tab="' + t[0] + '">' + icon(t[0]) + "<span>" + t[1] + "</span></button>");
       b.onclick = function () { setTab(t[0]); };
       nav.appendChild(b);
@@ -1449,10 +2386,22 @@
     document.body.appendChild(el('<div class="modal-wrap" id="modalWrap"><div class="modal" id="modal" role="dialog" aria-modal="true" tabindex="-1"></div></div>'));
     document.body.appendChild(el('<div class="cv-toast" id="cvToast" role="status" aria-live="polite"></div>'));
     document.getElementById("themebtn").onclick = toggleTheme;
+    document.getElementById("duoLayout").onclick=function(){
+      var root=document.documentElement,panel=el('<div class="ex-layout"></div>');
+      [["auto","Automatic"],["phone","Compact"],["book","Book"],["stack","Top / bottom"]].forEach(function(x){
+        var b=el('<button type="button" aria-pressed="'+(root.dataset.duo===x[0])+'">'+x[1]+'</button>');
+        b.onclick=function(){root.dataset.duo=x[0];try{localStorage.setItem('cv-duo-layout',x[0]);}catch(e){}
+          measureNav(); closeModal();window.dispatchEvent(new Event("resize"));};
+        panel.appendChild(b);
+      });
+      panel.appendChild(el('<p>Automatic follows screen width. Book pairs your selection with its details when unfolded. Top / bottom stacks the two panes. This preference stays on this device.</p>'));
+      openInfo('Duo layout','Card Vault '+APP_VERSION,panel);
+    };
     document.getElementById("settingsbtn").onclick = function () { setTab("about"); };
     document.querySelector(".brand-home").onclick = function (e) { e.preventDefault(); setTab("today"); };
     document.getElementById("modalWrap").onclick = function (e) { if (e.target.id === "modalWrap") closeModal(); };
     document.addEventListener("keydown", function (e) {
+      if (document.querySelector("dialog[open]")) return;
       var typing = /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "");
       if (e.key === "/" && !typing) { var search = document.querySelector(".search input"); if (search) { e.preventDefault(); search.focus(); } }
       if (e.key === "Escape") closeModal();
@@ -1476,7 +2425,7 @@
   function staleBanner(tab) {
     var d = state.data || {}, st = Buying.staleness((d.radar || {}).as_of, d.comps_as_of), msg = "";
     if (tab === "radar" && st.radar) msg = "Buy Radar data is " + (st.radar.hours == null ? "undated" : Math.floor(st.radar.hours / 24) + " days old") + ". Listings and prices may have changed — recheck before buying.";
-    else if (/^(today|collection|sell)$/.test(tab) && st.comps && d.comps_as_of) msg = "Comparable prices are " + st.comps.days + " days old. Values may be out of date.";
+    else if (/^(today|collection|sell)$/.test(tab) && st.comps) msg = "Comparable prices are " + (st.comps.days==null?"undated":st.comps.days + " days old") + ". Values may be out of date.";
     return msg ? el('<p class="stale-banner" role="status">' + esc(msg) + "</p>") : null;
   }
   function render(restore) {
@@ -1489,6 +2438,7 @@
     v.appendChild(({ today: viewToday, sell: viewSell, collection: viewCollection, value: viewResults, radar: viewBuy, about: viewAbout }[state.tab] || viewToday)());
     document.body.dataset.page = state.tab;
     pinTicker();
+    measureNav();
     var position=restore?Number(journey.positions[viewKey()])||0:0;
     window.scrollTo(0,position);
     requestAnimationFrame(function(){window.scrollTo(0,position);restoringView=false;});
@@ -1497,15 +2447,14 @@
   }
 
   // ---------- theme ----------
-  // Gold reads best on black, so dark is the default whatever the phone's
-  // system setting; the sun button switches to the ivory light theme.
+  // Default to light for new installations, respecting any saved choice.
   var THEME_KEY = "cv-theme-v64";
   function currentTheme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
   function syncThemeIcon() {
     var dark = currentTheme() === "dark", b = document.getElementById("themebtn");
     if (b) { b.innerHTML = icon(dark ? "sun" : "moon"); b.setAttribute("aria-label", dark ? "Switch to the light theme" : "Switch to the dark theme"); }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#050404" : "#f4eee1");
+    if (meta) meta.setAttribute("content", dark ? "#121217" : "#ffffff");
   }
   function toggleTheme() {
     var next = currentTheme() === "dark" ? "light" : "dark";
@@ -1998,11 +2947,90 @@
   function openTargetResearch(t) {
     rememberView();journey.positions['radar:radar']=0;buyPrefs.targetQuery=t.query;buyPrefs.status='all';buyPrefs.category='all';buyPrefs.q='';buyPrefs.mode=state.buyMode='radar';saveBuyPrefs();render();
   }
+
+  // Radar inspection is a view over Buying.rows(). Never reclassify a listing here.
+  var rdSelectedKey = '';
+  function rdDate(value) {
+    var d = new Date(value || '');
+    return Number.isFinite(d.getTime()) ? d.toLocaleString('en-US', {timeZone:'America/New_York', month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'})+' ET' : 'Date unknown';
+  }
+  function rdLine(name, value, cls) {
+    return '<div class="rd-line"><span>'+esc(name)+'</span><b class="'+(cls||'')+'">'+esc(value)+'</b></div>';
+  }
+  function rdCount(n) { return radarHasNumber(n) ? n : '—'; }
+  function rdPct(n) { return radarHasNumber(n) ? Math.round(n*100)+'%' : '—'; }
+  function rdCriteria(p, examples) {
+    var days=p.default_hold_days;
+    var tier=(p.hold_tiers||[]).find(function(t){return radarHasNumber(days)&&days<=t.through_days;});
+    var rules=radarHasNumber(p.min_primary_sales)&&radarHasNumber(p.sales_window_days)?rdLine('Primary sales',p.min_primary_sales+' in '+p.sales_window_days+' days'):'';
+    if(radarHasNumber(p.freshest_sale_days))rules+=rdLine('Newest matching sale','Within '+p.freshest_sale_days+' days');
+    if(radarHasNumber(p.listing_max_age_hours))rules+=rdLine('Listing check','Within '+p.listing_max_age_hours+' hours');
+    return '<div class="rd-caption">Buying criteria</div><h2>What would qualify?</h2>'+
+      (tier?'<div class="rd-min"><div>Adjusted profit<b>'+radarDisplayPrice(tier.profit,true)+'</b></div><div>Return on cost<b>'+rdPct(tier.roi)+'</b></div></div><p>Both minimums apply after expenses, time and risk in the '+days+'-day scenario.</p>':'')+
+      rules+rdLine('Identity and condition','Reviewed')+rdLine('Seller and shipping','Verified')+
+      (examples?'<button class="button secondary" type="button" data-rd-example>Inspect a rejected price</button>':'');
+  }
+  function rdFull(c) {
+    openBuyReview(c);
+    if(Buying.fresh(c))return;
+    var m=document.getElementById('modal'), hint=m.querySelector('.section-note');
+    hint.classList.add('rd-note');
+    hint.textContent='Observed '+rdDate(c.checked_at)+'. Historical research only. Recheck availability and the exact card.';
+    var label=m.querySelector('.pr-pricebox span');
+    if(label && (c.buying_option==='AUCTION'||c.page_state==='active')){
+      var prior=label.textContent;
+      label.textContent=c.buying_option==='AUCTION'?'Past bid':'Saved ask';
+      var price=m.querySelector('.pr-math span');
+      if(price&&price.textContent===prior)price.textContent=label.textContent;
+    }
+  }
+  function rdInspect(c,p) {
+    var ident=c.identity||{}, ev=c.evidence||{}, e=c.economics||{}, m=Buying.metrics(c), fresh=Buying.fresh(c);
+    var name=ident.player||c.label||'Listing review';
+    var spec=[ident.year,ident.set,ident.number?'#'+ident.number:'',ident.parallel,ident.print_run&&ident.print_run!=='none'?'/'+ident.print_run:'',ident.grader&&ident.grade?ident.grader+' '+ident.grade:'Grade unknown'].filter(Boolean).join(' · ');
+    var archived=['sold','ended'].indexOf(c.page_state)>=0, mismatch=c.page_state==='mismatch', bid=c.buying_option==='AUCTION';
+    var ask=archived?'Past price':mismatch?'Mismatched ask':bid?'Recorded bid':'Saved ask';
+    var explanation=archived?'This listing ended. The displayed amount cannot confirm the final sale price.':
+      mismatch?'The observed listing does not match the target card.':
+      bid?'An auction bid cannot establish a buy-now price.':
+      c.status==='pass'?'The modeled return falls short after costs.':
+      c.status==='excluded'?'The scan rejected this record. Check the decision notes.':
+      c.status==='qualified'?'This observation cleared the saved rules. Recheck the exact card, price and checkout costs.':
+      m.resale==null?'Resale is unconfirmed. The asking price alone cannot establish a profit.':'The saved evaluation still needs supporting evidence.';
+    var tone={gain:'up-text',loss:'down-text',pending:'muted'};
+    var count=rdCount(ev.primary_count)+(radarHasNumber(p.min_primary_sales)?' of '+p.min_primary_sales+' required':'');
+    var reports=(ev.sales||[]).map(function(s){
+      return rdLine((s.date||'Undated')+' · '+(s.provenance_issue?'unverified':s.source_type||'source unknown'),radarDisplayPrice(s.price,true));
+    }).join('');
+    var omitted=(ev.excluded||[]).map(function(s){return '<li>'+esc(s.reason||'Outside the supported sample')+'</li>';}).join('');
+    return '<div class="rd-caption">'+esc(buyStatus(c))+' · '+(fresh?'Recent check':'Recheck listing')+'</div>'+
+      '<h2 aria-live="polite">'+esc(name)+'</h2><p>'+esc(spec||c.item_title)+'</p>'+
+      '<div class="rd-prices">'+[[ask,m.ask],['All-in est.',m.total],['Resale est.',m.resale]].map(function(x){return '<div>'+x[0]+'<b>'+radarDisplayPrice(x[1],true)+'</b></div>';}).join('')+'</div>'+
+      '<p class="rd-note">'+explanation+'</p>'+
+      rdLine('Est. cash profit',signedBuyMoney(m.cash),tone[Buying.profitTone(c,m.cash)])+
+      rdLine('After time, risk and holding',signedBuyMoney(m.adjusted),tone[Buying.profitTone(c,m.adjusted)])+
+      (radarHasNumber(e.minimum_profit)?rdLine('Profit required',money(e.minimum_profit)):'')+
+      (radarHasNumber(e.minimum_roi)?rdLine('Return / required',rdPct(e.roi)+' / '+rdPct(e.minimum_roi)):'')+
+      (radarHasNumber(c.max_all_in)?rdLine('Modeled total limit',c.max_all_in>0?money(c.max_all_in):'No viable price'):'')+
+      rdLine('Primary sales',count)+
+      '<button type="button" data-rd-full class="button">Full review &amp; sources</button>'+
+      '<details class="rd-sales"><summary>Reported sales · '+rdCount(ev.count)+'</summary><p>'+esc(ev.confidence||'Unknown')+' confidence at evaluation. Reports may be unverified. An asking price is separate from a sale.</p>'+
+      (reports||'<p>No matching sale in the evaluated sample.</p>')+
+      (omitted?'<p>Excluded · '+ev.excluded.length+'</p><ul>'+omitted+'</ul>':'')+'</details>'+
+      rdLine('Identity',c.identity_reviewed?'Reviewed':'Needs review')+rdLine('Condition',c.condition_reviewed?'Reviewed':'Needs review')+
+      '<p>Observed '+esc(rdDate(c.checked_at))+'</p>';
+  }
   function viewProfitRadar(radar) {
     var wrap=el('<div class="view profit-radar buy-workspace"></div>'),allRows=radar.candidates||[],rows=Buying.rows(allRows),counts={},policy=radar.policy||{},coverage=radar.coverage||{};
     ['qualified','research','pass','excluded'].forEach(function(k){counts[k]=rows.filter(function(c){return c.status===k;}).length;});
     var targets=state.data.targets||[],target=targets.filter(function(t){return t.query===buyPrefs.targetQuery;})[0];
-    wrap.appendChild(el('<div class="buy-summary"><div><b>'+counts.qualified+'</b><span>verified buys</span></div><div><b>'+targets.length+'</b><span>search targets</span></div><span class="pr-partial">Partial scan</span></div>'));
+    var stamp=el('<div class="rd-stamp"><b class="pr-partial">PSA 10 focus · '+(coverage.complete_market_coverage===true?'Saved scan':'Partial scan')+'</b><span>Evaluated '+esc(rdDate(radar.as_of))+'</span></div>');
+    wrap.appendChild(stamp);
+    var summary=el('<div class="buy-summary rd-counts" role="group" aria-label="Radar results"></div>');
+    wrap.appendChild(summary);
+    var panes=el('<div class="rd-panes"><div class="rd-browse"></div><aside id="rdDetail" class="rd-detail" aria-label="Buying evidence"></aside></div>');
+    var browse=panes.firstElementChild,detail=panes.lastElementChild;
+    wrap.appendChild(panes);
     var diagnostic = radar.diagnostics || {};
     var rules = '<details class="pr-policy"><summary>Buying rules & scan details</summary><p><b>PSA 10s first.</b> Other grades only appear if fully verified with at least $300 adjusted profit AND 50% return, and a supported hold of 30 days or less. Otherwise they stay out of this view.</p><p>Both minimums must pass after all fees, costs, time and holding allowances.</p><div class="pr-tier">';
     (policy.hold_tiers || []).forEach(function(t,i){var prev=i?policy.hold_tiers[i-1].through_days+1:1;rules+='<div><span>'+prev+'–'+t.through_days+' days</span><b>'+money0(t.profit)+' AND '+Math.round(t.roi*100)+'% return</b></div>';});
@@ -2013,21 +3041,86 @@
     if((coverage.api_access||{}).browse==='credentials_unavailable') rules += '<p class="muted">This run used public pages. Live eBay API access was unavailable in this research runner.</p>';
     rules += '</details>';
 
-    if(target){var focus=el('<div class="buy-focus"><span>Target: <b>'+esc(target.label)+'</b></span><button type="button" class="text-button">Back to targets</button></div>');focus.querySelector('button').onclick=function(){rememberView();state.buyMode=buyPrefs.mode='targets';saveBuyPrefs();render(true);};wrap.appendChild(focus);}
+    if(target){var focus=el('<div class="buy-focus"><span>Target: <b>'+esc(target.label)+'</b></span><button type="button" class="text-button">Back to targets</button></div>');focus.querySelector('button').onclick=function(){rememberView();state.buyMode=buyPrefs.mode='targets';saveBuyPrefs();render(true);};browse.appendChild(focus);}
     var toolbar=el('<div class="buy-toolbar"><label class="search"><input type="search" aria-label="Search Buy Radar" placeholder="Find a player, set or listing…" value="'+esc(buyPrefs.q)+'"></label><div class="buy-filterrow"><select aria-label="Radar view"><option value="qualified">Buy ('+counts.qualified+')</option><option value="research">Research ('+counts.research+')</option><option value="tracked">Tracked</option><option value="rejected">Rejected ('+(counts.pass+counts.excluded)+')</option><option value="all">All ('+rows.length+')</option></select><select aria-label="Radar sort"><option value="recent">Newest</option><option value="profit">Profit ↓</option><option value="cost">Cost ↑</option></select></div><details class="buy-morefilters"><summary>Category filter</summary><select aria-label="Radar category"><option value="all">All categories</option>'+Object.keys(BUY_CATEGORIES).map(function(k){return '<option value="'+k+'">'+BUY_CATEGORIES[k]+'</option>';}).join('')+'</select></details></div>');
     toolbar.querySelector('[aria-label="Radar view"]').value=buyPrefs.status;toolbar.querySelector('[aria-label="Radar sort"]').value=buyPrefs.sort;toolbar.querySelector('[aria-label="Radar category"]').value=buyPrefs.category;
-    toolbar.querySelector('details').open=buyPrefs.category!=='all';wrap.appendChild(toolbar);
-    var label=el('<div class="buy-resultbar"><p role="status" aria-live="polite"></p><button type="button" class="text-button">Reset</button></div>');wrap.appendChild(label);
-    var list=el('<div class="buy-grid"></div>');wrap.appendChild(list);
-    var more=el('<button class="button secondary buy-load" type="button">Show more cards</button>');wrap.appendChild(more);
+    toolbar.querySelector('details').open=buyPrefs.category!=='all';browse.appendChild(toolbar);
+    var label=el('<div class="buy-resultbar"><p role="status" aria-live="polite"></p><button type="button" class="text-button">Reset</button></div>');browse.appendChild(label);
+    var list=el('<div class="buy-grid"></div>');browse.appendChild(list);
+    var more=el('<button class="button secondary buy-load" type="button">Show more cards</button>');browse.appendChild(more);
     wrap.appendChild(el(rules));
     var limit=12;
+    function switchGroup(key) {
+      var control=toolbar.querySelector('[aria-label="Radar view"]');
+      control.value=key;
+      control.onchange();
+    }
+    function drawCounts(){
+      // Counts follow the same target, search and category filters as the card list.
+      var groups=[['qualified','Verified'],['research','Research'],['rejected','Rejected'],['tracked','Tracked']];
+      var filtered=Buying.select(rows,Object.assign({},buyPrefs,{status:'all'}),buyPrefs.tracked,target);
+      groups.forEach(function(g){
+        var b=summary.querySelector('[data-rd-view="'+g[0]+'"]');
+        if(!b){
+          b=el('<button type="button" data-rd-view="'+g[0]+'"><b></b><span>'+g[1]+'</span><i aria-hidden="true"></i></button>');
+          b.onclick=function(){ switchGroup(g[0]); };
+          summary.appendChild(b);
+        }
+        var n=Buying.select(filtered,{status:g[0]},buyPrefs.tracked).length;
+        b.querySelector('b').textContent=n;
+        b.querySelector('i').style.setProperty('--rd-share',100*n/Math.max(1,filtered.length)+'%');
+        b.setAttribute('aria-pressed',String(buyPrefs.status===g[0]));
+      });
+    }
+    function inspect(c,fromTap) {
+      rdSelectedKey=Buying.key(c);
+      list.querySelectorAll('[data-rd-select]').forEach(function(b){b.setAttribute('aria-pressed',String(b.closest('[data-buy-key]').dataset.buyKey===rdSelectedKey));});
+      detail.innerHTML=rdInspect(c,policy);
+      detail.querySelector('[data-rd-full]').onclick=function(){rdFull(c);};
+      detail.scrollTop=0;
+      if(fromTap){
+        var split=document.documentElement.dataset.split;
+        if(split==='phone')rdFull(c);
+        else if(split==='stack'||detail.getBoundingClientRect().top>innerHeight-140||detail.getBoundingClientRect().bottom<100)detail.scrollIntoView({block:'nearest'});
+      }
+    }
+    function linkInspection(shown){
+      drawCounts();
+      var visible=shown.slice(0,limit);
+      panes.classList.toggle('rd-has-list',!!visible.length);
+      if(!visible.length){
+        detail.scrollTop=0;
+        var example=Buying.select(rows,Object.assign({},buyPrefs,{status:'rejected'}),buyPrefs.tracked,target).find(function(c){return c.status==='pass'&&c.economics;});
+        detail.innerHTML=rdCriteria(policy,!!example);
+        if(example)detail.querySelector('[data-rd-example]').onclick=function(){
+          rdSelectedKey=Buying.key(example);
+          switchGroup('rejected');
+          if(rdSelectedKey===Buying.key(example))inspect(example,true);
+          else rdFull(example);
+        };
+        return;
+      }
+      list.querySelectorAll('[data-buy-key]').forEach(function(card,i){
+        var c=visible[i], top=card.querySelector('.buy-cardtop');
+        var button=el('<button class="rd-pick" type="button" data-rd-select aria-controls="rdDetail" aria-label="Inspect '+esc((c.identity||{}).player||c.label)+'"></button>');
+        card.querySelector('[data-review]').onclick=function(){inspect(c,false);rdFull(c);};
+        top.appendChild(button);
+        button.onclick=function(){inspect(c,true);};
+        if(!Buying.fresh(c)){
+          if(c.page_state==='active'||c.buying_option==='AUCTION')card.querySelector('.buy-numbers span').textContent=c.buying_option==='AUCTION'?'Past bid':'Saved ask';
+          var note=card.querySelector('.buy-reason');
+          note.textContent='Observed '+rdDate(c.checked_at)+' · '+note.textContent;
+        }
+      });
+      inspect(visible.find(function(c){return Buying.key(c)===rdSelectedKey;})||visible[0],false);
+    }
     function update(){
       var shown=Buying.select(rows,buyPrefs,buyPrefs.tracked,target),status=buyPrefs.status;
       label.querySelector('p').textContent=shown.length+' '+(status==='qualified'?'buy opportunities':status==='tracked'?'tracked · this device':'cards · research log')+(shown.length>limit?' · showing '+limit:'');
-      list.innerHTML=shown.length?shown.slice(0,limit).map(buyCard).join(''):'<div class="pr-empty"><h3>'+(status==='qualified'?'No verified buys yet':status==='tracked'?'Your shortlist starts here':'No matching cards')+'</h3><p>'+(status==='qualified'?'The evidence and profit rules must both pass.':status==='tracked'?'Tap Track on a research card to keep it here.':'Try another search or reset your filters.')+'</p><div class="buy-emptyactions"><button class="button" type="button" data-research>Browse research</button><button class="button secondary" type="button" data-targets>Explore targets</button></div></div>';
+      list.innerHTML=shown.length?shown.slice(0,limit).map(buyCard).join(''):'<div class="pr-empty"><h3>'+(status==='qualified'&&counts.qualified===0?'No verified buys yet':status==='tracked'?'Your shortlist starts here':'No matching cards')+'</h3><p>'+(status==='qualified'&&counts.qualified===0?'The evidence and profit rules must both pass.':status==='qualified'?'No verified record matches these filters.':status==='tracked'?'Tap Track on a research card to keep it here.':'Try another search or reset your filters.')+'</p><div class="buy-emptyactions"><button class="button" type="button" data-research>Browse research</button><button class="button secondary" type="button" data-targets>Explore targets</button></div></div>';
       more.hidden=shown.length<=limit;more.textContent='Show '+Math.min(12,Math.max(0,shown.length-limit))+' more cards';
-      bindBuyCards(list,shown,function(){if(buyPrefs.status==='tracked')update();});
+      bindBuyCards(list,shown,function(){if(buyPrefs.status==='tracked')update();else drawCounts();});
+      linkInspection(shown);
       var research=list.querySelector('[data-research]');if(research)research.onclick=function(){buyPrefs.status='research';buyPrefs.q='';buyPrefs.category='all';toolbar.querySelector('input').value='';toolbar.querySelector('[aria-label="Radar view"]').value='research';toolbar.querySelector('[aria-label="Radar category"]').value='all';saveBuyPrefs();update();};
       var next=list.querySelector('[data-targets]');if(next)next.onclick=function(){state.buyMode=buyPrefs.mode='targets';saveBuyPrefs();render();};
     }
@@ -2775,7 +3868,7 @@
   // A shipped fix is worthless if the phone keeps serving the old build. The
   // service worker is network-first for data.json, so even a stale shell gets
   // the fresh file — and the version baked into it tells us the running app.js
-  // is behind. One tap then clears every cache, drops the old service worker
+  // is behind. One tap clears this app’s versioned caches and drops its old worker
   // and reloads, which is the thing that actually works on an installed iOS
   // PWA (a plain reload often doesn't).
   function updateBanner(want) {
@@ -2787,12 +3880,12 @@
       var jobs = [];
       if (window.caches && caches.keys) {
         jobs.push(caches.keys().then(function (ks) {
-          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+          return Promise.all(ks.filter(function (k) { return /^card-vault-v\d+$/.test(k); }).map(function (k) { return caches.delete(k); }));
         }));
       }
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
         jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+          return Promise.all(rs.filter(function(r){return r.scope === new URL("./", location.href).href;}).map(function (r) { return r.unregister(); }));
         }));
       }
       Promise.all(jobs).catch(function () {}).then(function () {
@@ -2826,6 +3919,12 @@
   // indicator inset. Publish the real height so the page can reserve exactly
   // that much room underneath.
   function measureNav() {
+    var root=document.documentElement;
+    var w=window.innerWidth, mode=root.dataset.duo||"auto";
+    var next=mode==="stack"?"stack":mode==="phone"||w<680?"phone":mode==="book"||w<1080?"book":"desktop";
+    if(root.dataset.split!==next)root.dataset.split=next;
+    var bar=document.getElementById("masthead");
+    if(bar)root.style.setProperty("--cv-top",Math.ceil(bar.getBoundingClientRect().height)+"px");
     var nav = document.querySelector(".nav");
     if (!nav) return;
     var pos = getComputedStyle(nav).position;
@@ -2836,13 +3935,19 @@
   function boot(data) {
     state.data = data;
     recalcMyData();               // merge this device's costs + sold entries
+    var root=document.documentElement, mode="auto";
+    try { mode=localStorage.getItem("cv-duo-layout")||"auto"; } catch(e){}
+    root.dataset.duo=["auto","phone","book","stack"].includes(mode)?mode:"auto";
     shell();
+    measureNav();
+    if(window.ResizeObserver)new ResizeObserver(measureNav).observe(document.getElementById("masthead"));
     var initialHash=location.hash;
     try{var prefs=JSON.parse(localStorage.getItem("cv-view-v60")||"{}");["sort","inventoryStatus","inventorySport","inventoryType","inventoryTier"].forEach(function(k){if(typeof prefs[k]==="string")state[k]=prefs[k];});if((prefs.v===64||prefs.v===72)&&(prefs.inventoryLayout==="list"||prefs.inventoryLayout==="grid"))state.inventoryLayout=prefs.inventoryLayout;if(Movement.PERIODS.some(function(p){return p.key===prefs.valuePeriod;}))state.valuePeriod=prefs.valuePeriod;if(['all','up','down','flat','unavailable'].indexOf(prefs.inventoryMovement)>=0)state.inventoryMovement=prefs.inventoryMovement;if(['All','Cards','Merch'].indexOf(prefs.bucket)>=0)state.bucket=prefs.bucket;state.inventoryFilters=!!prefs.inventoryFilters;}catch(e){}
     if(!SORTS.some(function(s){return s[0]===state.sort;}))state.sort="val-desc";
-    if(state.inventoryStatus==="unlisted")state.inventoryStatus="all";
+    
+    if(!initialHash) journey.positions.today=0;
     if(typeof journey.q==='string')state.q=journey.q;
-    if(['plan','lots','listings','drafts'].indexOf(journey.sellMode)>=0)state.sellMode=journey.sellMode;
+    if(['offers','plan','lots','listings','drafts'].indexOf(journey.sellMode)>=0)state.sellMode=journey.sellMode;
     if(typeof journey.planFilter==='string')state.planFilter=journey.planFilter;
     state.sellSearch=typeof journey.sellSearch==='string'?journey.sellSearch:'';
     var wanted=initialHash.match(/^#tab=(today|sell|collection|radar|buy|targets|value|about)$/);
@@ -2870,8 +3975,8 @@
   }
 
   // Always set the theme explicitly, so a host page that pre-sets data-theme
-  // cannot override the owner's choice. Dark unless they picked light.
-  (function () { var t = ""; try { t = localStorage.getItem(THEME_KEY) || ""; } catch (e) {} document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark"); })();
+  // cannot override the owner’s choice. Light unless they picked dark.
+  (function () { var t = ""; try { t = localStorage.getItem(THEME_KEY) || ""; } catch (e) {} document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); })();
 
   if (window.__CARD_DATA__) {
     boot(window.__CARD_DATA__);
