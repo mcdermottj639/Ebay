@@ -64,6 +64,23 @@ try:
         if os.environ.get('CHROMIUM_PATH'):
             kwargs['executable_path'] = os.environ['CHROMIUM_PATH']
         browser = pw.chromium.launch(**kwargs)
+        # Check a new installation and the user's saved choice before forcing
+        # explicit themes for the rest of the layout matrix.
+        page = browser.new_page(viewport={'width':390,'height':844}, service_workers='block')
+        page.goto(base, wait_until='networkidle')
+        modes = [('dark', '#050404', '#eac56c'), ('light', '#f4eee1', '#775309')]
+        for step, (mode, chrome, accent) in enumerate([*modes, modes[0]]):
+            if step:
+                page.locator('#themebtn').click()
+                page.reload(wait_until='networkidle')
+            page.locator('.ex-stage').wait_for()
+            check(page.locator('html').get_attribute('data-theme') == mode,
+                  f'{mode} theme at startup')
+            check(page.locator('meta[name="theme-color"]').get_attribute('content') == chrome,
+                  f'{mode} browser color matches the vault')
+            check(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--gold-300').trim()") == accent,
+                  f'{mode} gold palette survives later rules')
+        page.close()
         # Real catalog: screenshots and full-page layouts in both themes.
         layouts = [(320, 740, 'light', 'auto', 'phone'),
                    (390, 844, 'dark', 'auto', 'phone'),
@@ -91,12 +108,27 @@ try:
             check(page.locator('.clubhouse .ex-front img').get_attribute('src') == './img/CARD-0019.jpg',
                   f'{width}/{theme}/{duo}: selected original scan stays exact')
             overflow(page, f'{width}/{theme}/{duo}: Clubhouse fits')
+            check(page.locator('.clubhouse').evaluate("""stage=>{
+              const info=stage.querySelector('.ex-bio').getBoundingClientRect();
+              return info.top>=stage.querySelector('.ex-selector').getBoundingClientRect().bottom-1
+                && info.bottom<=stage.querySelector('.ex-paging').getBoundingClientRect().top+1;
+            }"""), f'{width}/{theme}/{duo}: player details do not cover the controls')
+            actions = page.locator('.clubhouse .ex-footer')
+            actions.evaluate("bar=>bar.scrollIntoView({block:'center',behavior:'instant'})")
+            check(actions.evaluate("""bar=>Array.from(bar.children).every(b=>{
+                const rect=b.getBoundingClientRect();
+                return b.contains(document.elementFromPoint(rect.x+rect.width/2, rect.y+rect.height/2));
+            })"""), f'{width}/{theme}/{duo}: each footer action is reachable')
             page.screenshot(path=str(ARTIFACTS / f'clubhouse-{split}-{width}-{theme}.png'), animations='disabled')
             page.get_by_role('button', name='View all 5', exact=True).click()
             check(page.get_by_label('Search inventory').input_value() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: grouped route keeps exact search')
             check(page.locator('.cv-gallery [data-sku^="CARD-"]').count() == 5,
                   f'{width}/{theme}/{duo}: grouped route shows five records')
+            check('$224.48' in page.locator('.cv-gallery .inv-count').inner_text(),
+                  f'{width}/{theme}/{duo}: Inventory keeps exact profile value')
+            check(page.locator('.updbar').count() == 0,
+                  f'{width}/{theme}/{duo}: current app does not offer an older catalog version')
             if split in ('book', 'desktop', 'stack'):
                 check(page.locator('.cv-gallery').is_visible() and page.locator('.cv-case-inspector').is_visible(),
                       f'{width}/{theme}/{duo}: both collection panes function')
@@ -127,6 +159,49 @@ try:
                 overflow(page, f'{width}/{theme}: {name} fits')
             check(not errors, f'{width}/{theme}: no JavaScript errors: {errors}')
             page.close()
+
+        # A player action must not widen to a keyword search on navigation or reload.
+        sample = copy.deepcopy(fixture)
+        name = 'Alex Test'
+        scan = next(c['image'] for c in real['cards'] if c.get('image'))
+        sample['cards'] = [dict(template, sku=sku, player=player, is_merch=merch,
+                                image=scan if sku=='MATCH' else '', sold=False, my_sales=[],
+                                owner_listing=None, listed=False, title='Alex Test', asking_price='117.50')
+                           for sku, player, merch in [
+                               ('MATCH',name,False), ('JUNIOR',name+' Jr.',False),
+                               ('MEMORABILIA',name,True), ('TITLE','Other Player',False)]]
+        page = browser.new_page(viewport={'width':320,'height':740}, service_workers='block')
+        errors = []
+        page.on('pageerror', lambda err: errors.append(str(err)))
+        page.add_init_script('window.__CARD_DATA__=' + json.dumps(sample) + ';')
+        page.goto(base + '#tab=today', wait_until='networkidle')
+        page.get_by_role('button', name='Player', exact=True).click()
+        page.get_by_role('button', name='View all 1', exact=True).click()
+        def ids():
+            return page.locator('.cv-gallery button[data-sku]').evaluate_all('els=>els.map(el=>el.dataset.sku)')
+        check(ids() == ['MATCH'], 'Player excludes namesakes, merch and unrelated titles')
+        check('$117.50' in page.locator('.cv-gallery .tile-money').inner_text(), 'Grid preserves cents')
+        page.locator('.inventory-filters summary').click()
+        page.get_by_placeholder('View name').fill('Player only')
+        page.locator('.cv-saved button').click()
+        page.reload(wait_until='networkidle')
+        check(ids() == ['MATCH'], 'Exact group survives refresh')
+        page.get_by_role('button', name='Player profile', exact=True).click()
+        check(page.locator('.clubhouse .ex-player-name').inner_text().lower() == name.lower(),
+              'Profile shortcut returns to original player')
+        page.locator('.ex-player-name').click()
+        check(ids() == ['MATCH'], 'Player name opens the same group')
+        search = page.get_by_label('Search inventory')
+        search.fill('Alex')
+        check(len(ids()) == 4, 'Editing search returns to normal keyword matching')
+        if not page.locator('.inventory-filters').evaluate('el => el.open'):
+            page.locator('.inventory-filters summary').click()
+        page.get_by_role('button', name='Player only', exact=True).click()
+        check(ids() == ['MATCH'], 'Saved player view restores exact membership')
+        page.get_by_role('button', name='Reset', exact=True).click()
+        check(len(ids()) == 4 and search.input_value() == '', 'Reset restores the collection')
+        check(not errors, f'grouped route JavaScript errors: {errors}')
+        page.close()
 
         # Deterministic behavior fixtures: known +20%, -20%, new/changed sources.
         page = browser.new_page(viewport={'width': 390, 'height': 844})

@@ -5,6 +5,10 @@ const path = require('node:path');
 const docs = path.resolve(__dirname, '..', 'docs');
 const Selling = require(path.join(docs, 'selling.js'));
 const app = require('node:fs').readFileSync(path.join(docs, 'app.js'), 'utf8');
+test('The tracked Pages catalog and app ship the same release marker', () => {
+  const data = JSON.parse(require('node:fs').readFileSync(path.join(docs, 'data.json'), 'utf8'));
+  assert.equal(data.app_version, app.match(/var APP_VERSION = "([^"]+)"/)[1]);
+});
 const source = app.slice(app.indexOf('  function exhibitMetricData('),app.indexOf('  function exhibitLedger('));
 const metrics = new Function('Selling','exhibitMoney','basisText','mySold','savedDate',source+';return exhibitMetricData;')(
   Selling,String,()=>'',()=>null,String);
