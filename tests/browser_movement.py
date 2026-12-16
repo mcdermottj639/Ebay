@@ -95,7 +95,7 @@ try:
             page.get_by_role('button', name='View all 5', exact=True).click()
             check(page.get_by_label('Search inventory').input_value() == 'CJ Stroud',
                   f'{width}/{theme}/{duo}: grouped route keeps exact search')
-            check(page.locator('#view [data-sku^="CARD-"]').count() == 5,
+            check(page.locator('.cv-gallery [data-sku^="CARD-"]').count() == 5,
                   f'{width}/{theme}/{duo}: grouped route shows five records')
             if split in ('book', 'desktop', 'stack'):
                 check(page.locator('.cv-gallery').is_visible() and page.locator('.cv-case-inspector').is_visible(),
