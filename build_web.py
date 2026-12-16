@@ -3,6 +3,8 @@
 
 Writes:
   docs/data.json      — the live data the Card Vault PWA reads (served by GitHub Pages)
+  docs/widget.json    — a small public summary for the Home Screen widget (no buyer
+                        details, cost or profit; see build_widget)
   output/preview.html — a single self-contained file (data + CSS + JS inlined) so
                         you can preview the exact app look locally or via a shared link
 
@@ -14,7 +16,7 @@ import json
 import math
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
@@ -737,6 +739,150 @@ def build_data(cards) -> dict:
     }
 
 
+# ── Home Screen widget summary (docs/widget.json) ────────────────────────────
+# docs/data.json is ~4 MB, too big for a widget. This is a small read-only view of
+# numbers the app already shows. It never carries buyer names or handles, order or
+# message details, Gmail IDs, or cost and profit (tests/test_widget.py).
+WIDGET_MIN_VALUE = 25
+WIDGET_MOVERS = 25
+WIDGET_MAX_BYTES = 50_000
+OFFER_DEFAULT_HOURS = 48          # selling.js emailOffers: an offer with no stated expiry lasts 48 h
+
+
+def _iso_day(s):
+    try:
+        return datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _instant(s):
+    try:
+        return datetime.fromisoformat(str(s))
+    except (TypeError, ValueError):
+        return None
+
+
+def _widget_name(c):
+    """player + year + set + parallel, e.g. "2023 Prizm Rashee Rice RPA /75"."""
+    serial = str(c.get("serial_run") or "").strip()
+    if serial and not serial.startswith("/"):
+        serial = "/" + serial.split("/")[-1]
+    parts = [c.get("year"), c.get("set") or c.get("brand"), c.get("player"), c.get("parallel"), serial]
+    return re.sub(r"\s+", " ", " ".join(str(p).strip() for p in parts if str(p or "").strip())).strip()
+
+
+def _change_since(series, days, tolerance):
+    """% change from the series point nearest `days` before the latest one.
+    None when there is no earlier point within `tolerance` days, or a correction
+    (re-based value, not a market move — the v51 rule) falls inside the window."""
+    if len(series) < 2:
+        return None
+    last = series[-1]
+    last_day = _iso_day(last["d"])
+    if last_day is None or not last.get("p"):
+        return None
+    best = None
+    for i, pt in enumerate(series[:-1]):
+        day = _iso_day(pt["d"])
+        if day is None or not pt.get("p"):
+            continue
+        gap = abs((last_day - day).days - days)
+        if gap <= tolerance and (best is None or gap < best[0]):
+            best = (gap, i)
+    if best is None:
+        return None
+    base = series[best[1]]
+    if any(pt.get("c") for pt in series[best[1] + 1:]):
+        return None
+    return round((last["p"] / base["p"] - 1) * 100, 1)
+
+
+def _live_offer(listing, now):
+    """selling.js liveOffer: the highest open eBay offer, amount and timing only."""
+    if not listing or listing.get("status") != "listed":
+        return None
+    live = []
+    for e in listing.get("events", []):
+        if e.get("type") != "offer_received" or _num(e.get("price")) <= 0:
+            continue
+        at = _instant(e.get("occurred_at"))
+        if at is None:
+            continue
+        stated = _instant(e.get("expires_at")) if e.get("expires_at") else None
+        ends = stated or at + timedelta(hours=OFFER_DEFAULT_HOURS)
+        if at <= now < ends:
+            live.append((_num(e.get("price")), at, e, stated))
+    if not live:
+        return None
+    price, at, e, stated = sorted(live, key=lambda r: (r[0], r[1]), reverse=True)[0]
+    return {"price": round(price, 2), "at": e["occurred_at"],
+            "expires_at": e.get("expires_at") if stated else None}
+
+
+def build_widget(data, now=None):
+    now = now or datetime.now(timezone.utc)
+    cards = data.get("cards", [])
+    movers = []
+    for c in cards:
+        if c.get("sold") or c.get("is_merch"):
+            continue
+        series = c.get("price_series") or []
+        if not series or _num(series[-1].get("p")) < WIDGET_MIN_VALUE:
+            continue
+        # The value now comes from recorded sales while the series tracks the older
+        # estimate: comparing them would report a change of source as a move (v51).
+        same_source = c.get("est_price") in ("", None)
+        last = series[-1]
+        movers.append({
+            "sku": c["sku"], "name": _widget_name(c), "value": round(_num(last["p"]), 2),
+            "chg7": _change_since(series, 7, 3) if same_source else None,
+            "chg30": _change_since(series, 30, 10) if same_source else None,
+            "basis": last.get("b") or c.get("price_basis") or None, "as_of": last["d"]})
+    size = lambda m: max(abs(m["chg7"] or 0), abs(m["chg30"] or 0))
+    movers.sort(key=lambda m: (m["chg7"] is None and m["chg30"] is None, -size(m), -m["value"]))
+
+    listed = []
+    for c in cards:
+        o = c.get("owner_listing") or {}
+        if not c.get("listed") or o.get("status") != "listed":
+            continue
+        starts = sorted(e["occurred_at"] for e in o.get("events", []) if e.get("type") == "listed" and e.get("occurred_at"))
+        listed.append({"sku": c["sku"], "name": _widget_name(c), "ask": round(_num(o.get("asking_price")), 2),
+                       "item_id": o.get("item_id"), "listed_at": starts[0] if starts else None,
+                       "offer": _live_offer(o, now)})
+    listed.sort(key=lambda r: (r["offer"] is None, -r["ask"]))
+
+    sold_days = sorted(c["sold_date"] for c in cards if c.get("sold") and _iso_day(c.get("sold_date")))
+    summary = data.get("summary", {})
+    return {"schema": 1, "as_of": now.astimezone(timezone.utc).isoformat(timespec="seconds"),
+            "min_value": WIDGET_MIN_VALUE, "movers": movers[:WIDGET_MOVERS], "listed": listed,
+            "sold": {"total": summary.get("revenue"), "count": summary.get("sold"),
+                     "since": sold_days[0] if sold_days else None}}
+
+
+WIDGET_FORBIDDEN = re.compile(r"buyer|handle|username|order|message|gmail|thread|email|cost|profit|paid|fee|shipping|label|note|source", re.I)
+
+
+def check_widget(widget):
+    """Publication gate for docs/widget.json: size and no private fields."""
+    text = json.dumps(widget, ensure_ascii=False)
+    if len(text.encode("utf-8")) > WIDGET_MAX_BYTES:
+        raise ValueError("widget.json is over 50 KB")
+
+    def walk(v, path):
+        if isinstance(v, dict):
+            for k, inner in v.items():
+                if WIDGET_FORBIDDEN.search(k):
+                    raise ValueError(f"widget.json has a private field: {path}.{k}")
+                walk(inner, f"{path}.{k}")
+        elif isinstance(v, list):
+            for inner in v:
+                walk(inner, path)
+    walk(widget, "$")
+    return widget
+
+
 def main() -> int:
     try:
         cards = catalog.load()
@@ -748,6 +894,9 @@ def main() -> int:
     DOCS.mkdir(exist_ok=True)
     (DOCS / "data.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     print(f"Wrote {DOCS/'data.json'} ({data['summary']['total_cards']} cards)")
+    widget = check_widget(build_widget(data))
+    (DOCS / "widget.json").write_text(json.dumps(widget, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Wrote {DOCS/'widget.json'} ({len(widget['movers'])} movers, {len(widget['listed'])} listed)")
 
     # Self-contained preview: inline the same CSS + JS + data into one file.
     # v64: one stylesheet (vault.css) and three scripts, in index.html order.
