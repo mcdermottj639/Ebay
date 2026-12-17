@@ -2000,3 +2000,184 @@ main{max-width:1420px;padding:16px max(15px,env(safe-area-inset-left)) calc(var(
 }
 @media(max-width:360px) { .rd-counts button span { font-size:11px; letter-spacing:-.02em; } }
 
+
+/* v79. One continuous document for Full. Only explicitly selected Book
+   and Split layouts use independently scrolling panes. */
+.cv-modes{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--hair-2);background:var(--ink-0);padding:2px;border-radius:14px}
+.cv-modes button,.cv-reset{border:0;background:transparent;color:var(--text-2);padding:0 14px;font:700 14px var(--font-ui);min-height:44px;min-width:44px;border-radius:11px}
+.cv-modes button[aria-pressed=true]{background:var(--metal);color:var(--on-gold)}
+.topbar .cv-modes{margin-inline-end:8px}
+.cv-band{grid-column:1/-1;display:flex;align-items:center;gap:16px;color:var(--gold-300);font:700 clamp(17px,2.2vw,23px)/1.2 var(--font-display);margin:12px 0 0;letter-spacing:-.025em}
+.cv-band:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--hair-2),transparent)}
+.cv-analysis,.cv-accounts{display:grid;gap:16px;align-items:start;margin:20px 0}
+.cv-analysis>*,.cv-accounts>*,.cv-visual>*{min-width:0}
+.cv-analysis .movement-leaders,.exhibition .cv-analysis .value-overview{margin:0}
+:root[data-split=full] .ex-pair{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:18px}
+:root[data-split=full] .exhibition>.ex-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+:root[data-split=full] .exhibition>.ex-tiles button{border:0;padding:clamp(12px,1.7vw,22px)}
+:root[data-split=full] .exhibition>.ex-tiles button+button{border-left:1px solid var(--hair)}
+:root[data-split=full] .exhibition>.ex-tiles b{font-size:clamp(21px,3.3vw,36px)}
+:root[data-split=full] .cv-gallery .inv-grid{grid-template-columns:repeat(auto-fill,minmax(182px,1fr));gap:16px}
+:root[data-split=full] .cv-gallery .inv-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:4px 18px}
+:root[data-split=full] .cv-gallery button[data-sku][aria-pressed=true]{outline:none}
+:root[data-split=full] .ix-block .ix-work>.ix,:root[data-split=full] .od-grid :is(.od-right,.od-left){max-height:none;overflow:visible}
+:root[data-split=full] .ix-block .ix-return{display:block}
+:root[data-split=full] .ix-work .ix-details>.ix-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,364px),1fr));gap:0 18px}
+:root[data-split=full] .ix-details>.ix-box>:not(.ix-row){grid-column:1/-1}
+:root[data-split=full] .rd-panes{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+:root[data-split=full] .rd-detail{position:sticky;top:calc(var(--cv-top) + 12px)}
+:root[data-split=full] .od-grid{grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);gap:20px}
+:root[data-split=full] .od-grid .od-left{position:sticky;top:calc(var(--cv-top) + 12px)}
+:root[data-split=full] :is(.results-grid,.cv-accounts){grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+:root[data-split=full] :is(.results-grid .wide,.cv-accounts>:only-child,.results-grid .panel:has(.cost-gap-list)){grid-column:1/-1}
+:root[data-split=full] .cost-gap-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:0 16px}
+:root[data-split=full] .cv-accounts .sold-section{margin:0}
+:root[data-split=full] .cv-accounts .money-map{margin:0}
+:root[data-split=full] .exhibition .showcase-rail{grid-auto-columns:clamp(151px,19vw,210px)}
+:is(.cv-accounts,.results-grid,.about-grid,.sell-view,.buy-view,.cv-analysis,.cv-case-history) :is(.panel,.review-card,.listing-card,.target-card,.buy-card,.rd-detail,.od-ticket,.value-overview,.leader-card){
+ border:1px solid var(--hair-2);border-radius:18px;background:linear-gradient(145deg,var(--ex-tint),transparent 37%),var(--ink-2);box-shadow:0 5px 18px #0000000a}
+:is(.results-grid,.cv-accounts,.about-grid) .panel>h3{font:700 clamp(20px,2.6vw,25px)/1.18 var(--font-display);letter-spacing:-.03em}
+:is(.sell-view,.results,.buy-view,.cv-gallery,.cv-case-history,.cv-analysis,.about-grid,.card-detail-modal) :is(button,summary){touch-action:manipulation}
+:is(.cv-gallery,.cv-case-history,.cv-analysis,.results,.sell-view,.buy-view,.card-detail-modal) :is(.fchip,summary,.period-control button){min-height:44px}
+:is(.cv-analysis,.results,.cv-case-history,.card-detail-modal) .twin-table{font:500 14px/1.35 var(--font-ui);font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse}
+.twin-table tr:nth-child(odd) td,.cv-sale:nth-child(odd){background:color-mix(in srgb,var(--ex-tint) 45%,transparent)}
+.twin-table :is(th,td){padding:10px 8px;overflow-wrap:anywhere;border-bottom:1px solid var(--hair)}
+.twin-table th{font:700 12px var(--font-ui);color:var(--gold-300)}
+.twin-table td:first-child{font-weight:700}
+.twin-table :is(th,td):not(:first-child){text-align:right}
+.cv-sale{display:grid;grid-template-columns:40px minmax(0,1.3fr) minmax(0,3fr);align-items:center;gap:12px;width:100%;padding:12px 6px;text-align:left;color:var(--text);background:transparent;border:0;border-bottom:1px solid var(--hair)}
+.cv-sale:hover{background:var(--ex-tint)}
+.cv-sale .thumb{width:40px;aspect-ratio:3/5;border-radius:4px}
+.cv-cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:right}
+.cv-sale :is(b,small){display:block;overflow-wrap:anywhere}
+.cv-sale small,.cv-trial small,.cv-recorded,.cv-trial p{font-size:12px;color:var(--text-2);line-height:1.4}
+.cv-sale b{font-size:clamp(13px,1.5vw,16px)}
+.cv-item .dumbbell{width:100%;margin-top:7px}
+:is(.cv-sale,.cv-trial,.twin-table) .down{color:var(--down)}
+:is(.cv-sale,.cv-trial,.twin-table) .up{color:var(--up)}
+/* Card record. Keep the exact scan and price chart adjacent and all
+   calculator values local. Back and mode switches stay clear of status UI. */
+.modal-wrap:has(.card-detail-modal){align-items:stretch;padding:0}
+.modal.card-detail-modal{width:100%;max-width:1320px;max-height:100dvh;border-radius:0;border-width:0;padding:0 clamp(12px,2.25vw,30px) max(28px,env(safe-area-inset-bottom));background:var(--ink-0);scroll-padding-top:calc(72px + env(safe-area-inset-top))}
+.modal.card-detail-modal:before{display:none}
+.cv-card-rail{display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:8;background:var(--ink-0);padding:calc(5px + env(safe-area-inset-top)) 0 5px;border-bottom:1px solid var(--hair-2)}
+.modal .cv-card-rail .close{position:static;float:none;border:none;display:inline-flex;align-items:center;gap:4px;width:auto;height:44px;min-width:74px;justify-content:center;color:var(--gold-300);font:700 16px var(--font-ui);margin:0;padding:0;background:transparent}
+.modal .cv-card-rail .close:after{display:none}
+.cv-card-rail .cv-icon{transform:rotate(180deg);width:18px}
+.card-detail-modal .detail,.card-detail-modal .detail-main{grid-template-columns:minmax(0,1fr);gap:14px}
+.card-detail-modal .detail-side{position:static;gap:9px}
+.card-detail-modal .detail-head{text-align:left;padding-top:10px;overflow-wrap:anywhere}
+.card-detail-modal .detail-line{color:var(--gold-300);font-size:13px;font-weight:700;letter-spacing:.035em}
+.card-detail-modal .detail-title{font-size:clamp(23px,3.25vw,38px);margin-block:2px;line-height:1.14}
+.card-detail-modal .detail-tags{justify-content:flex-start;align-items:center}
+.card-detail-modal .detail .cv-case-photo{border:1px solid var(--hair-2);background:radial-gradient(ellipse at top,color-mix(in srgb,var(--case-team) 40%,var(--ink-2)),var(--ink-1));border-radius:18px}
+.card-detail-modal .cv-case-photo .thumb img{object-fit:contain}
+.cv-visual{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);gap:14px}
+:is([data-split=full],[data-split=book]) .detail-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}
+:is([data-split=full],[data-split=book]) .detail-head .detail-tags{grid-column:2;grid-row:1/3;max-width:220px;justify-content:flex-end}
+[data-split=full] .cv-visual{grid-template-columns:minmax(220px,.7fr) minmax(0,1.35fr)}
+[data-split=book] .cv-visual{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,4vw,54px)}
+[data-split=book] .cv-visual .detail-side{position:sticky;top:calc(74px + env(safe-area-inset-top))}
+:is([data-split=book],[data-split=full]) .cv-visual .cv-case-photo button .thumb{width:min(88%,clamp(146px,27dvh,220px));height:auto;aspect-ratio:3/5}
+.cv-visual .cv-case-photo .thumb{box-shadow:0 10px 22px #0004}
+.cv-visual .cv-case-actions,.cv-visual .detail-actions{gap:6px}
+.cv-visual :is(.button,.cv-case-actions button){font-size:14px;min-height:44px;padding:7px;overflow-wrap:anywhere}
+.cv-visual :is(.button,.cv-case-actions button) .cv-icon{display:none}
+.cv-visual .value-block{padding:14px;background:linear-gradient(155deg,var(--ex-tint),var(--ink-2) 38%);min-width:0}
+.cv-visual .vb-value{font-size:clamp(32px,4.2vw,46px);overflow-wrap:anywhere}
+.cv-visual .stat-tile{padding:8px;background:transparent;border:0;border-top:1px solid var(--hair-2);border-radius:0}
+.cv-visual .st-v{font-size:clamp(16px,2.2vw,25px);white-space:normal;overflow-wrap:anywhere}
+.cv-visual .card-movement{padding:0;margin-top:8px;background:transparent;border:0}
+.cv-visual .card-movement .movement-chart{--movement-color:var(--gold-300)}
+.cv-visual .card-movement-head h3{font-size:16px;font-family:var(--font-ui);color:var(--text-2)}
+.cv-visual .card-movement-value{margin:3px 0 0}
+.cv-visual .card-movement-value strong{font-size:19px}
+.cv-visual .cv-case-net,.cv-recorded{margin-top:6px}
+.cv-visual .cv-case-net{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px}
+.cv-visual .stat-tiles{margin-top:2px}
+.cv-visual .twin summary{padding-block:11px}
+.card-detail-modal .detail-main>*{min-width:0}
+.card-detail-modal .detail-main :is(.dsec,.compsbox){border:1px solid var(--hair-2);border-radius:18px;background:var(--ink-2);padding:clamp(13px,2vw,24px);margin:0;overflow-wrap:anywhere}
+.card-detail-modal .detail-main .lab{font:700 19px/1.2 var(--font-display);color:var(--text);text-transform:none;letter-spacing:-.015em}
+.card-detail-modal .detail-main .cfoot{font-size:13px;line-height:1.5;color:var(--text-2)}
+.card-detail-modal .detail-main .mkrow{border-bottom:1px solid var(--hair);padding-block:9px;gap:12px}
+.card-detail-modal .detail-main :is(input,button,.mbtn){min-height:44px}
+.cv-trial{container-type:inline-size;border:1px solid var(--hair-2);background:linear-gradient(100deg,var(--ink-2) 65%,var(--ex-tint))}
+.cv-trial header{display:flex;justify-content:space-between;align-items:baseline;gap:7px;flex-wrap:wrap}
+.cv-trial h3{margin:0;font:700 22px/1.2 var(--font-display)}
+.cv-trial output{font-size:19px;font-weight:700}
+.cv-trial-ledger{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:13px 0;border-block:1px solid var(--hair-2);padding:12px 0}
+.cv-trial-ledger b{font-size:clamp(16px,2.4cqi,23px);display:block;overflow-wrap:anywhere}
+.cv-trial-ledger>div:nth-child(4) b,.cv-trial summary,.cv-reset{color:var(--gold-300)}
+.cv-trial-inputs{display:flex;gap:16px;align-items:flex-end;margin-bottom:8px}
+.cv-trial-inputs label{font-size:13px;font-weight:700;color:var(--text-2);display:grid;gap:4px}
+.cv-trial-inputs input{min-height:44px;min-width:0;width:125px;font-size:16px;padding:7px 10px}
+.cv-trial-inputs .cv-slider{accent-color:var(--gold-300);padding:0;flex:1;background:transparent}
+.cv-trial summary{font-size:14px;font-weight:700;display:flex;align-items:center}
+.cv-trial summary:before{content:"+";margin-right:6px}
+.cv-trial details[open] summary:before{content:"−"}
+@container (max-width:570px){
+ .cv-trial-ledger{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cv-trial-inputs{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+ .cv-trial-inputs label{min-width:0}
+ .cv-trial-inputs input{width:100%}
+ .cv-trial-inputs .cv-slider{grid-column:1/-1;grid-row:1}
+ .cv-reset{padding:0 6px}
+}
+@media(min-width:920px){
+ [data-split=full] .cv-analysis{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+ [data-split=full] .cv-analysis .movement-leaders:not(.one-line){grid-template-columns:1fr}
+ [data-split=full] .cv-analysis .movement-leaders.one-line{grid-column:1/-1}
+ [data-split=full] .card-detail-modal .detail-main{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ [data-split=full] .card-detail-modal .detail-main :is(.mydata,.links-row,.cardspecs,.listbar,:last-child){grid-column:1/-1}
+}
+@media(max-width:800px){
+ .cv-sale{grid-template-columns:38px minmax(0,1fr)}
+ .cv-cells{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(83px,1fr));text-align:left}
+}
+@media(max-width:679px){
+ .cv-modes{display:none}
+ .card-detail-modal .detail-title{font-size:22px}
+ .card-detail-modal .detail-tags{margin-top:5px}
+ .card-detail-modal .cv-case-photo button .thumb{height:166px;width:100px}
+ .card-detail-modal .detail-side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ .card-detail-modal .detail-side .cv-case-photo{grid-row:1/3}
+ .card-detail-modal .detail-side :is(.cv-case-actions,.detail-actions){display:flex;flex-direction:column;justify-content:end}
+ .card-detail-modal .detail-side .cv-case-actions{justify-content:start}
+ .card-detail-modal .detail-side .cv-case-actions button{width:100%}
+ .cv-visual .card-movement-head{gap:4px}
+ .cv-visual .value-block{padding:11px}
+ .cv-visual .stat-tile{padding-inline:2px}
+}
+@media(min-width:1000px) and (max-width:1470px){
+ .topbar .cv-modes{display:none}
+}
+@media(min-width:680px) and (max-width:800px){
+ .topbar .ver{display:none}
+ .topbar .cv-modes button{padding:0 9px;font-size:13px}
+}
+@media(max-width:480px){
+ .topbar .ver{display:none}
+ .topbar{padding-right:max(59px,env(safe-area-inset-right))}
+ .topbar-actions{gap:0}
+ .topbar .iconbtn{width:44px}
+}
+@media(max-width:359px){
+ .topbar .coin{display:none}
+ .topbar .wordmark{font-size:18px}
+ .topbar{padding-left:5px}
+}
+.cv-past{padding-top:7px;color:var(--text-2);font-size:13px}
+.cv-past .movement-chart .ch-end{fill:var(--gold-300)}
+.cv-past .movement-chart .ch-corr{fill:var(--ink-2);stroke:var(--gold-300)}
+.cv-visual .earlier-values[open] .chart-note{margin-top:0}
+.cv-visual .earlier-values>summary{display:flex;align-items:center;gap:6px}
+.cv-visual .earlier-values>summary::before{content:"+"}
+.cv-visual .earlier-values[open]>summary::before{content:"−"}
+.card-detail-modal .detail .detail-actions .button:only-child{grid-column:1/-1}
+.card-detail-modal .cv-trial-ledger small{display:block}
+.card-detail-modal .cv-trial :is(input,button,summary){scroll-margin-block:64px}
+@media(min-width:680px){
+ .cv-card-rail .close:focus:not(:focus-visible){outline:0}
+ [data-split=full] .cv-visual .detail-side{position:sticky;top:calc(70px + env(safe-area-inset-top))}
+}

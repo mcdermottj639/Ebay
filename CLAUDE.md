@@ -2,6 +2,30 @@
 
 Guidance for Claude Code when working in this project. Keep this file current.
 
+## Card Vault v79 · December 16, 2026
+
+Full is the default wide layout. The former Automatic preference maps to
+Full. Explicit Book, Split (top / bottom) and Compact selections persist.
+Under 680 CSS px use the phone layout without changing the saved wide choice.
+Keep the dark gold and light ivory themes, original scans and display case.
+
+- Today and Inventory share movement history. Full opens the exact card from
+  the gallery. Book and Split keep the linked inspector. Detail groups scan,
+  value history, price evidence, owner tools and listing details. Mode changes
+  keep the selected card and preserve any trial input.
+- Only matched movement windows show change columns. Previous sources and
+  archived prices use discrete points. Keep sold records out of the trial.
+- The calculator calls Selling.saleBreakdown with a hypothetical price and a
+  copy of the policy. Its temporary fee override never modifies storage, a
+  listed price, plan, catalog or account. Preserve unknowns and exact cents.
+- Results groups sales, collection mix and history. Full lets Sell, Buy and
+  Results scroll as continuous documents. Research, fees, protections, source
+  data and publishing workflows are unchanged. Only the app_version marker
+  changes in the tracked catalog.
+- Run node --test tests/*.cjs and python tests/browser_movement.py. Check
+  Full, Book, Split and folded layouts, both themes, a source change, unknown
+  costs, Back, the offline shell and untouched plans.
+
 ## Card Vault v78 draft · December 16, 2026 (ChatGPT)
 The draft restores the v76 CV coin and black and gold finish across the newer
 screens. Fresh installs use dark mode. A saved light preference keeps the ivory

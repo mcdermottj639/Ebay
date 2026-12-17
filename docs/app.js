@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v78";
+  var APP_VERSION = "v79";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -416,7 +416,25 @@
       s._pts = r.points;
       return r.svg || '<p class="ch-empty">' + esc(o.empty || "The line starts once there are two snapshots.") + "</p>";
     });
-    s._after = function () { wireCrosshair(s, o); };
+    s._after = function () {
+      // Discrete marks keep source changes and pre-sale history separate
+      // from matched return series. Never join them with a trend line.
+      if (o.observations) {
+        const svg = s.querySelector('svg');
+        if (svg) {
+          svg.querySelectorAll('.ch-line,.ch-fill,.ch-end,.ch-corr').forEach(e=>e.remove());
+          s._pts.forEach(point=>{
+            const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+            dot.setAttribute('cx',point.x);
+            dot.setAttribute('cy',point.y);
+            dot.setAttribute('r','3.5');
+            dot.setAttribute('class',point.c?'ch-corr':'ch-end');
+            svg.insertBefore(dot,svg.querySelector('.ch-cross'));
+          });
+        }
+      }
+      wireCrosshair(s, o);
+    };
     return s;
   }
   // Crosshair + tooltip: tap or drag across the line, or use the arrow keys.
@@ -460,16 +478,27 @@
     };
     s.onblur = hide;
   }
-  function twinTable(hist, valueHead, summary, formatter) {
+  function twinTable(hist, valueHead, summary, formatter, comparable) {
     var d = el('<details class="twin"><summary></summary><table class="twin-table"><thead><tr><th>Date</th><th></th></tr></thead><tbody></tbody></table></details>');
     d.querySelector("summary").textContent = summary || "See the numbers";
     d.querySelectorAll("th")[1].textContent = valueHead || "Vault value";
     var tb = d.querySelector("tbody");
-    hist.slice().reverse().forEach(function (p) {
+    if (comparable) d.querySelector('thead tr').appendChild(el('<th>Change</th>'));
+    hist.slice().reverse().forEach(function (p, index) {
       var tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
       a.textContent = savedDate(p.d) + (p.c ? " (re-priced)" : "");
       b.textContent = (formatter || money0)(p.v);
-      tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+      tr.appendChild(a); tr.appendChild(b);
+      // Only the movement engine's matched windows have like-for-like values.
+      if (comparable) {
+        var prior = hist[hist.length - index - 2];
+        var delta = prior ? Selling.round(p.v - prior.v) : null;
+        var td = document.createElement('td');
+        td.textContent = moveMoney(delta);
+        td.className = delta > 0 ? 'up' : delta < 0 ? 'down' : '';
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
     });
     return d;
   }
@@ -587,7 +616,7 @@
     });
     foot.appendChild(filters);
     var details = el('<details class="movement-method"><summary>How changes are measured</summary><p>Periods end at the latest dated saved value, not a live quote. Each card shows its observation date. The collection line uses the same comparable items and dates, excluding added or sold items, source changes and price corrections. Missing history is never a 0% return.</p><p>' + (p.available ? esc(p.eligible + ' items, ' + money(p.trackedValue) + ' in tracked value. Dates: ' + savedDate(p.observedFrom) + '–' + savedDate(p.observedTo) + '.') : 'No common comparable window for this period.') + ' Saved values can be carried forward between checks. These changes are before selling costs and are not investment returns.</p></details>');
-    if (p.points.length) details.appendChild(twinTable(p.points, "Tracked saved value", "See dated values", money));
+    if (p.points.length) details.appendChild(twinTable(p.points, "Tracked saved value", "See dated values", money, true));
     foot.appendChild(details);
     return sec;
   }
@@ -609,6 +638,15 @@
     });
     return sec;
   }
+  function earlierPrices(points, label) {
+    const block = el('<div class="cv-past"><strong>'+esc(label)+' · '+points.length+'</strong></div>');
+    if (points.length > 1) block.appendChild(areaSlot(points, {
+      h:128, label:label, cls:'movement-chart', observations:true, fmt:money
+    }));
+    block.appendChild(twinTable(points, 'Saved value', 'See earlier records', money));
+    return block;
+  }
+
   function cardMovementPanel(c) {
     var section = el('<section class="dsec card-movement" aria-label="Card value history"></section>');
     function draw() {
@@ -618,9 +656,9 @@
       section.innerHTML = '<div class="card-movement-head"><h3>Value movement</h3></div><div class="card-movement-value ' + m.direction + '"><strong>' + (m.available ? moveArrow(m) + movePct(m.pct) : '—') + '</strong><span>' + (m.available ? moveMoney(m.delta) + ' · ' + esc(moveStamp(m)) : esc(movementGap(m))) + '</span></div>';
       section.querySelector('.card-movement-head').appendChild(periodControls(function () { draw(); }, "Card history period"));
       if (m.available) {
-        section.appendChild(areaSlot(m.points.map(function (p) { return { d: p.d, v: p.p }; }), { h: 190, label: c.player + ' saved value history', cls: 'movement-chart ' + m.direction, fmt: money, tickFmt: function (v) { return Math.abs(v) < 10 ? money(v) : money0(v); } }));
+        section.appendChild(areaSlot(m.points.map(function (p) { return { d: p.d, v: p.p }; }), { h: 158, label: c.player + ' saved value history', cls: 'movement-chart ' + m.direction, fmt: money, tickFmt: function (v) { return Math.abs(v) < 10 ? money(v) : money0(v); } }));
         section.appendChild(el('<p class="chart-note">' + esc(m.sourceLabel) + ' · ' + esc(savedDate(m.baselineDate)) + '–' + esc(savedDate(m.currentDate)) + (m.approximate ? '. Uses the last saved value before the period began.' : '.') + (m.carriedForward ? ' The latest check kept the saved value.' : '') + ' Before selling costs.</p>'));
-        section.appendChild(twinTable(m.points.map(function (p) { return { d: p.d, v: p.p }; }), "Saved value", "See the dated values", money));
+        section.appendChild(twinTable(m.points.map(function (p) { return { d: p.d, v: p.p }; }), "Saved value", "See the dated values · " + m.points.length, money, true));
       } else {
         section.appendChild(el('<p class="movement-empty">' + esc(m.reason || 'A comparable dated value is needed before a percentage can be shown.') + '</p>'));
         if (state.valuePeriod !== 'ALL') {
@@ -631,8 +669,8 @@
       var raw = series(c).map(function (p) { return { d: p.d, v: p.p, c: p.c }; });
       if (raw.length && (!m.available || m.resetDate)) {
         var history = el('<details class="earlier-values"><summary>Earlier values & source changes</summary><p class="chart-note">' + (overlaid(c) ? 'These earlier estimates use a different source from the current value. They are not included in returns.' : 'Hollow points mark price corrections. Earlier sources and reset points are excluded from the movement above.') + '</p></details>');
-        if (raw.length > 1) history.appendChild(areaSlot(raw, { h: 170, label: 'Earlier saved values including source changes' }));
-        history.appendChild(twinTable(raw, 'Earlier saved value', 'See earlier records', money));
+        if (!m.available) history.open = true;
+        history.appendChild(earlierPrices(raw,'Historical observations'));
         history.addEventListener('toggle', function () { if (history.open) hydrate(history); });
         section.appendChild(history);
       }
@@ -1201,7 +1239,11 @@
     var jump=el('<div class="ex-jump"></div>');
     [['Map','Player'],['Bubbles','Team'],['Sales','']].forEach(t=>{var b=el('<button type="button">'+icon(t[0]==='Sales'?'sell':t[0]==='Bubbles'?'radar':'collection')+(t[0]==='Map'?'Allocation':t[0]==='Bubbles'?'Teams':'Sales')+'</button>');b.onclick=()=>exchangeResults(t[0],t[1]||null,'Value');jump.appendChild(b);});
     right.appendChild(jump);w.appendChild(pair);
-    [movementOverview(),movementLeaders(),nextMoves(),showcase(),moneyMap(),soldStrip()].forEach(function(x){if(x)w.appendChild(x);});
+    const analysis = el('<section class="cv-analysis" aria-label="Collection history"></section>');
+    analysis.append(movementOverview(), movementLeaders());
+    const accounts = el('<div class="cv-accounts"></div>');
+    [moneyMap(),soldStrip()].forEach(x=>{if(x)accounts.appendChild(x);});
+    [analysis,nextMoves(),showcase(),accounts].forEach(x=>{if(x)w.appendChild(x);});
     w.appendChild(el('<p class="fineprint">Saved references include recorded sales, PSA estimates and asking prices. Estimates can differ from actual sale prices and payouts.</p>'));
     return w;
   }
@@ -1961,14 +2003,22 @@
     return p;
   }
   function ledgerPanel(sold) {
-    var p = el('<section class="panel"><h3>Your sales</h3><p class="section-note">The solid dot is what it sold for. The hollow dot is what you paid.</p></section>');
+    var p = el('<section class="panel wide cv-sales"><h3>Your sales</h3><p class="section-note">Hollow dots show purchase cost and solid dots show sale price. Net profit deducts purchase cost and selling costs. A dash means unavailable.</p></section>');
     if (!sold.length) { p.appendChild(emptyPanel("No sales yet", "Your first recorded sale will show here.")); return p; }
     var max = Math.max.apply(null, sold.map(function (c) { return Math.max(num(c.sold_price), Selling.cost(c) || 0); })) || 1;
     sold.forEach(function (c) {
-      var cost = Selling.cost(c), price = num(c.sold_price), profit = cost == null ? null : price - cost;
-      var lo = cost == null ? price : Math.min(cost, price), span = cost == null ? 0 : Math.abs(price - cost);
-      var db = '<span class="dumbbell" aria-hidden="true"><span class="db-track"></span>' + (cost != null ? '<span class="db-span' + (profit < 0 ? " neg" : "") + '" style="left:' + (lo / max * 100).toFixed(1) + "%;width:" + (span / max * 100).toFixed(1) + '%"></span><span class="db-a" style="left:' + (cost / max * 100).toFixed(1) + '%"></span>' : "") + '<span class="db-b" style="left:' + (price / max * 100).toFixed(1) + '%"></span></span>';
-      var row = el('<button class="ledger-row" type="button">' + thumb(c) + '<span class="ledger-main"><b>' + esc(c.player) + "</b><small>" + esc(savedDate(c.sold_date)) + (cost != null ? ", paid " + money0(cost) : "") + "</small>" + db + '</span><span class="ledger-money"><b>' + money0(price) + "</b>" + (profit == null ? '<small class="na">cost unknown</small>' : '<small class="gross' + (profit < 0 ? " loss" : "") + '">' + (profit >= 0 ? "+" : "−") + money0(Math.abs(profit)) + " gross</small>" + netSmall(c)) + "</span></button>");
+      const cost = Selling.cost(c), price = Selling.amount(c.sold_price);
+      const gross = price == null || cost == null ? null : Selling.round(price-cost);
+      const breakdown = Selling.saleBreakdown(c,salePolicy());
+      const net = breakdown && breakdown.net;
+      const lo = cost == null ? price : Math.min(cost,price);
+      const track = price == null ? '' : '<span class="dumbbell" aria-hidden="true"><span class="db-track"></span>' +
+        (cost == null ? '' : '<span class="db-span'+(gross<0?' neg':'')+'" style="left:'+lo/max*100+'%;width:'+Math.abs(gross)/max*100+'%"></span><span class="db-a" style="left:'+cost/max*100+'%"></span>')+
+        '<span class="db-b" style="left:'+price/max*100+'%"></span></span>';
+      const cells = [['Cost',cost],['Sale',price],['Gross',gross],['Selling costs',breakdown && breakdown.sellCosts],['Est. net profit',net]];
+      const row = el('<button class="cv-sale" type="button">'+thumb(c)+
+        '<span class="cv-item"><b>'+esc(c.player)+'</b><small>'+esc(savedDate(c.sold_date))+' · '+esc(c.sku)+'</small>'+track+'</span>'+
+        '<span class="cv-cells">'+cells.map(([label,v],i)=>'<span><small>'+label+'</small><b class="'+(v<0?'down':i===4 && v>0?'up':'')+'">'+caseCash(v)+'</b></span>').join('')+'</span></button>');
       row.onclick = function () { openModal(c); };
       p.appendChild(row);
     });
@@ -2046,7 +2096,7 @@
     var hist = historyPoints();
     var p = el('<section class="panel wide"><h3>Vault value over time</h3><p class="section-note">The saved value of everything in the vault on each snapshot day. Cards added, sold and re-priced all move this line; hollow dots mark re-pricing days.</p></section>');
     p.appendChild(areaSlot(hist, { h: 220, label: "Vault value over time" }));
-    p.appendChild(twinTable(hist));
+    p.appendChild(twinTable(hist, "Vault value", "See dated totals", money));
     return p;
   }
   function costsPanel(r) {
@@ -2339,8 +2389,13 @@
     w.appendChild(exchangeExplorer());
     var grid = el('<div class="results-grid"></div>');
     w.appendChild(grid);
-    [pnlPanel(r, sold), ledgerPanel(sold), concentrationPanel(held), confidencePanel(held), compositionPanel(), listingsPanel(), moversPanel(), mapPanel(held), historyPanel(), costsPanel(r)]
-      .forEach(function (x) { if (x) grid.appendChild(x); });
+    function section(title, panels) {
+      grid.appendChild(el('<h2 class="cv-band">'+title+'</h2>'));
+      panels.forEach(panel=>{if(panel)grid.appendChild(panel);});
+    }
+    section('Sales &amp; costs', [pnlPanel(r, sold), ledgerPanel(sold), costsPanel(r)]);
+    section('Collection mix', [concentrationPanel(held), confidencePanel(held), compositionPanel(), listingsPanel()]);
+    section('Value history', [moversPanel(), mapPanel(held), historyPanel()]);
     return w;
   }
 
@@ -2385,6 +2440,158 @@
   function compResearchLinks(query, soldUrl) {
     return '<div class="comp-research"><span class="research-eyebrow">Check the market</span><a class="research-primary" href="' + esc(terapeakUrl(query || "")) + '" target="_blank" rel="noopener"><span class="step">1</span>Terapeak / Product Research' + icon("external") + '</a><details class="research-fallback"><summary><span class="step">2</span>eBay sold results, the fallback</summary><p>Use this if Product Research is unavailable or has no exact matches.</p><a href="' + esc(soldUrl) + '" target="_blank" rel="noopener">Open eBay sold results</a></details><small>Match the year, set, parallel and grade. Product Research opens in your eBay seller account.</small></div>';
   }
+  // Layout preferences never own the current record, filters or route.
+  function preferredLayout(value) {
+    return ["phone", "book", "stack"].includes(value) ? value : "full";
+  }
+  function screenLayout(width, preference) {
+    return width < 680 ? "phone" : preferredLayout(preference);
+  }
+  function chooseLayout(id) {
+    const mode = preferredLayout(id);
+    document.documentElement.dataset.duo = mode;
+    try { localStorage.setItem("cv-duo-layout", mode); } catch (_) {}
+    measureNav();
+    hydrate(document);
+    window.dispatchEvent(new Event("resize"));
+  }
+  function layoutButtons() {
+    const group = el('<div class="cv-modes" role="group" aria-label="Duo view"></div>');
+    [["full","Full"],["book","Book"],["stack","Split"]].forEach(([key,label])=>{
+      const b = el('<button type="button" data-cv-layout="'+key+'">'+label+'</button>');
+      b.onclick = () => chooseLayout(key);
+      group.appendChild(b);
+    });
+    return group;
+  }
+  function syncLayoutLabels(mode) {
+    document.querySelectorAll('[data-cv-layout]').forEach(b=>{
+      const selected = String(mode === b.dataset.cvLayout);
+      if (b.getAttribute('aria-pressed') !== selected) b.setAttribute('aria-pressed', selected);
+    });
+    const picker = document.getElementById('duoLayout');
+    if (picker) {
+      const label = ({full:'Full',phone:'Compact',book:'Book',stack:'Split'})[mode];
+      picker.title = 'Duo layout · ' + label;
+      picker.setAttribute('aria-label',picker.title);
+    }
+  }
+
+  // Use the same price, fee tiers and shipping rule as the card's estimated
+  // net. A hypothetical sale never inherits fees, postage or evidence from
+  // a real sale and never enters a plan, storage or the listing workflow.
+  function cardTrial(card, amount, policy, rate) {
+    const price = Selling.amount(amount);
+    if (!Selling.held(card) || !policy || price == null || price <= 0 ||
+        !Number.isSafeInteger(Math.round(price * 100)) || price !== Selling.round(price)) return null;
+    const trialPolicy = Object.assign({}, policy);
+    if (rate !== undefined) {
+      const percent = Selling.amount(rate);
+      if (percent == null || percent >= 100) return null;
+      trialPolicy.fee_rate = percent / 100;
+    }
+    const q = Selling.saleBreakdown({sku:card.sku, sold:true, sold_price:price, cost:card.cost}, trialPolicy);
+    if (!q) return null;
+    return Object.assign({}, q, {proceeds:Selling.round(price - q.sellCosts)});
+  }
+  function cardCalculator(card) {
+    const policy = salePolicy();
+    const ask = Selling.listed(card) ? Selling.amount((card.owner_listing || {}).asking_price) : null;
+    const ref = Selling.reference(card), cost = Selling.cost(card);
+    const initial = ref || ask || null;
+    const max = Math.max(ask || 0, ref || 0, cost || 0);
+    const merchandise = /^MERCH-/i.test(card.sku || '');
+    const fee = Selling.amount((policy || {}).fee_rate);
+    const box = el('<section class="dsec cv-trial" aria-label="Offer calculator">'+
+      '<header><h3>Offer calculator</h3><output aria-live="polite"></output></header>'+
+      '<div class="cv-trial-ledger"></div>'+
+      '<div class="cv-trial-inputs"><label>Try an offer ($)<input type="number" inputmode="decimal" min="0.01" step="0.01" class="cv-amount"></label>'+
+      '<input class="cv-slider" type="range" min="0.01" step="0.01" aria-label="Adjust offer in dollars">'+
+      (!merchandise ? '<label>Base fee (%)<input type="number" inputmode="decimal" step="any" min="0" max="99.99" class="cv-fee"></label>' : '')+
+      '<button type="button" class="cv-reset">Reset</button></div>'+
+      '<p class="cv-trial-note"></p><details><summary>How the estimate works</summary><p></p></details></section>');
+    const amount = box.querySelector('.cv-amount'), slider = box.querySelector('.cv-slider');
+    const rate = box.querySelector('.cv-fee'), output = box.querySelector('output');
+    const ledger = box.querySelector('.cv-trial-ledger'), note = box.querySelector('.cv-trial-note');
+    const baseMax = max > 0 ? Selling.round(max * 1.5) : 100;
+    function draw() {
+      const q = cardTrial(card, amount.value, policy, rate ? rate.value : undefined);
+      const price = Selling.amount(amount.value);
+      const net = q && q.net;
+      output.className = net == null ? '' : net < 0 ? 'down' : 'up';
+      output.textContent = 'Est. profit  ' + moveMoney(net);
+      const rows = [['Offer',q ? q.price : (price && price===Selling.round(price)?price:null)],['Fees',q ? -q.fees : null],
+        ['Shipping & supplies',q ? -Selling.round(q.label + q.supplies) : null],
+        ['Net proceeds',q && q.proceeds],['Recorded cost',cost == null ? null : -cost]];
+      ledger.innerHTML = rows.map(([name,value])=>'<div><small>'+name+'</small><b>'+caseCash(value)+'</b></div>').join('');
+      note.textContent = (!q ? 'Enter a positive dollar amount with up to two decimal places. Check the fee and shipping inputs. ' :
+        cost == null ? 'Purchase cost is missing. Profit is unavailable. ' : '') +
+        'Simulation only. No offer is sent or saved.';
+      const p = policy || {}, pct = x=>Selling.amount(x) == null ? '—' : Selling.round(Number(x)*100)+'%';
+      box.querySelector('details p').textContent = (merchandise ? 'Uses the existing merchandise rate. ' : 'The trial base fee applies only here. ') +
+        'Fees include '+caseCash(Selling.amount(p.per_order_fee))+' per order and a '+pct(p.resale_buyer_tax_rate)+
+        ' buyer tax allowance in the fee basis. The '+pct(p.fee_rate_above)+' upper tier applies above '+caseCash(Selling.amount(p.fee_threshold) || 7500)+
+        '. Shipping is '+caseCash(q && q.label)+' and supplies are '+caseCash(q && q.supplies)+
+        '. Uses the card estimate before promotions and income tax. The selling plan may use other assumptions.';
+    }
+    function reset() {
+      amount.value = initial ? initial.toFixed(2) : '';
+      slider.max = baseMax;
+      slider.value = initial || 0.01;
+      if (rate) rate.value = fee == null ? '' : Number((fee * 100).toFixed(6));
+      draw();
+    }
+    amount.oninput = () => {
+      const price = Selling.amount(amount.value);
+      if (price && price <= Number.MAX_SAFE_INTEGER/100) {
+        slider.max = Math.max(baseMax, price);
+        slider.value = price;
+      }
+      draw();
+    };
+    slider.oninput = () => { amount.value = Number(slider.value).toFixed(2); draw(); };
+    if (rate) rate.oninput = draw;
+    box.querySelector('.cv-reset').onclick = reset;
+    reset();
+    return box;
+  }
+
+  function composeCard(m, card) {
+    const pick = selector=>m.querySelector(selector);
+    const detail = pick('.detail'), side = pick('.detail-side'), value = pick('.value-block');
+    const rail = el('<div class="cv-card-rail"></div>');
+    const close = pick('#mClose');
+    close.innerHTML = icon('chevron')+' Back';
+    rail.append(close,layoutButtons());
+    detail.before(rail);
+    const title = pick('.detail-head');
+    detail.prepend(title);
+    const visual = el('<div class="cv-visual"></div>');
+    side.before(visual);
+    visual.append(side,value);
+    const chart = pick('.card-movement');
+    if (chart) {
+      value.querySelector('.stat-tiles').before(chart);
+      const ev = Selling.soldEvidence(card);
+      const row = el('<div class="cv-recorded"></div>');
+      row.textContent = ev.count+' recorded sales in 90 days'+(ev.newest?' · latest '+savedDate(ev.newest):'');
+      if (Selling.listed(card) && Selling.amount((card.owner_listing||{}).asking_price) != null) value.appendChild(row);
+      const calc = cardCalculator(card);
+      visual.after(calc);
+    }
+    if (card.sold) {
+      const points = series(card).map(p=>({d:p.d,v:p.p,c:p.c}));
+      if (points.length) value.querySelector('.stat-tiles').before(earlierPrices(points,'Saved prices before sale'));
+    }
+    const main = pick('.detail-main');
+    main.prepend(el('<h3 class="cv-band">Price evidence &amp; records</h3>'));
+    const numbers = pick('.mydata');
+    if (numbers) numbers.before(el('<h3 class="cv-band">Costs &amp; comparable sales</h3>'));
+    const list = pick('.listbar') || pick('.links-row');
+    if (list) list.before(el('<h3 class="cv-band">Listing &amp; card details</h3>'));
+    syncLayoutLabels(document.documentElement.dataset.duo);
+  }
+
   function openModal(c) {
     beginDialog();
     if(!document.getElementById('modalWrap').classList.contains('open'))modalFocus = document.activeElement;
@@ -2436,6 +2643,7 @@
       var listEbay=m.querySelector('#mListEbay');listEbay.textContent='Prepare listing';listEbay.onclick=function(){openSingleDraft(c);};
       listSection.querySelector('.lbfoot').textContent='Review title, description and net profit. Buy It Now + Best Offer only.';
     }
+    composeCard(m,c);
     var listClaude = m.querySelector("#mListClaude");
     if(listClaude)listClaude.onclick = function () { var q = listPrompt(c); copyText(q); window.open("https://claude.ai/new?q=" + encodeURIComponent(q), "_blank", "noopener"); flashBtn(listClaude, "Prompt copied"); };
     var share = m.querySelector("#mShare");
@@ -2451,7 +2659,7 @@
     document.body.classList.add("sheet-open");
     m.scrollTop = 0;
     hydrate(m);
-    m.querySelector("#mClose").focus();
+    m.querySelector("#mClose").focus({preventScroll:true});
   }
 
   // ---------- shell ----------
@@ -2472,15 +2680,15 @@
     document.body.appendChild(el('<div class="modal-wrap" id="modalWrap"><div class="modal" id="modal" role="dialog" aria-modal="true" tabindex="-1"></div></div>'));
     document.body.appendChild(el('<div class="cv-toast" id="cvToast" role="status" aria-live="polite"></div>'));
     document.getElementById("themebtn").onclick = toggleTheme;
+    document.querySelector(".topbar-actions").prepend(layoutButtons());
     document.getElementById("duoLayout").onclick=function(){
       var root=document.documentElement,panel=el('<div class="ex-layout"></div>');
-      [["auto","Automatic"],["phone","Compact"],["book","Book"],["stack","Top / bottom"]].forEach(function(x){
+      [["full","Full"],["book","Book"],["stack","Split · top / bottom"],["phone","Compact"]].forEach(function(x){
         var b=el('<button type="button" aria-pressed="'+(root.dataset.duo===x[0])+'">'+x[1]+'</button>');
-        b.onclick=function(){root.dataset.duo=x[0];try{localStorage.setItem('cv-duo-layout',x[0]);}catch(e){}
-          measureNav(); closeModal();window.dispatchEvent(new Event("resize"));};
+        b.onclick=function(){chooseLayout(x[0]);closeModal();};
         panel.appendChild(b);
       });
-      panel.appendChild(el('<p>Automatic follows screen width. Book pairs your selection with its details when unfolded. Top / bottom stacks the two panes. This preference stays on this device.</p>'));
+      panel.appendChild(el('<p>Full opens one continuous view. Book keeps two panes side by side. Split stacks them. On a narrow screen the layout stacks automatically and your wide view resumes when you unfold.</p>'));
       openInfo('Duo layout','Card Vault '+APP_VERSION,panel);
     };
     document.getElementById("settingsbtn").onclick = function () { setTab("about"); };
@@ -3618,7 +3826,7 @@
   function marketBox(c) {
     var m = goingFor(c), ms = mySold(c);
     var soldRow = ms
-      ? '<div class="mkrow up"><span>Real sold — comps you added</span><b class="tnum">~' + money0(ms.median) +
+      ? '<div class="mkrow up"><span>Real sold — comps you added</span><b class="tnum">~' + money(ms.median) +
         ' <small>· ' + ms.count + " tracked</small></b></div>"
       : "";
     if (!m) {
@@ -3629,7 +3837,7 @@
         return '<div class="compsbox market"><div class="lab">What it’s going for</div>' + soldRow +
           (num(c.asking_price) > 0
             ? '<div class="mkrow"><span>' + (c.sold ? "Was valued at" : "Saved value") +
-              '</span><b class="tnum">' + money0(num(c.asking_price)) + "</b></div>" : "") +
+              '</span><b class="tnum">' + money(num(c.asking_price)) + "</b></div>" : "") +
           '<div class="cfoot">Real sold prices you recorded in “My numbers” below — what other copies ' +
           "actually sold for, not what you got.</div></div>";
       }
@@ -3643,26 +3851,26 @@
     var prices = ((c.comps && c.comps.items) || []).map(function (it) { return num(it.p); })
       .filter(function (p) { return p > 0; });
     var range = prices.length >= 2
-      ? money0(Math.min.apply(null, prices)) + "–" + money0(Math.max.apply(null, prices)) : "";
+      ? money(Math.min.apply(null, prices)) + "–" + money(Math.max.apply(null, prices)) : "";
     var basisTxt = c.price_basis === "sold" ? "real eBay sold comps"
       : c.price_basis === "psa" ? "PSA’s own market estimate for this card at this grade"
       : c.price_basis === "est_sold" ? "estimated — typical asking, discounted toward real sold"
       : "active eBay listings";
     var rows =
       soldRow +
-      '<div class="mkrow"><span>Usually going for</span><b class="tnum">~' + money0(m.median) +
+      '<div class="mkrow"><span>Usually going for</span><b class="tnum">~' + money(m.median) +
         (m.count ? ' <small>· ' + m.count + " listed</small>" : "") + "</b></div>" +
       (range ? '<div class="mkrow"><span>Saved asking range</span><b class="tnum">' + range + "</b></div>" : "") +
       '<div class="mkrow"><span>' + (c.sold ? "Was valued at" : "Saved value") +
-        '</span><b class="tnum">' + money0(cur) + "</b></div>" +
+        '</span><b class="tnum">' + money(cur) + "</b></div>" +
       (num(c.est_price) > 0 && num(c.est_price) !== cur
         ? '<div class="mkrow"><span>' +
           (c.est_basis === "psa" ? "PSA’s estimate was" : "Our comp estimate was") +
-          '</span><b class="tnum">' + money0(num(c.est_price)) + "</b></div>" : "");
+          '</span><b class="tnum">' + money(num(c.est_price)) + "</b></div>" : "");
     if (!c.sold && marketSolid(c, m)) {
       var pct = Math.round((m.median - cur) / cur * 100);
       rows += '<div class="mkrow up"><span>Room up to typical</span><b class="tnum">+' +
-        money0(m.median - cur) + " · " + pct + "%</b></div>";
+        money(m.median - cur) + " · " + pct + "%</b></div>";
     } else if (!c.sold && c.price_basis === "psa" && m.median > cur) {
       rows += '<div class="mkrow"><span>Sellers ask above this</span><b class="tnum">+' +
         Math.round((m.median - cur) / cur * 100) + "%</b></div>";
@@ -4010,8 +4218,9 @@
   // that much room underneath.
   function measureNav() {
     var root=document.documentElement;
-    var w=window.innerWidth, mode=root.dataset.duo||"auto";
-    var next=mode==="stack"?"stack":mode==="phone"||w<680?"phone":mode==="book"||w<1080?"book":"desktop";
+    var mode=preferredLayout(root.dataset.duo);
+    var next=screenLayout(window.innerWidth, mode);
+    syncLayoutLabels(mode);
     if(root.dataset.split!==next)root.dataset.split=next;
     var bar=document.getElementById("masthead");
     if(bar)root.style.setProperty("--cv-top",Math.ceil(bar.getBoundingClientRect().height)+"px");
@@ -4027,7 +4236,7 @@
     recalcMyData();               // merge this device's costs + sold entries
     var root=document.documentElement, mode="auto";
     try { mode=localStorage.getItem("cv-duo-layout")||"auto"; } catch(e){}
-    root.dataset.duo=["auto","phone","book","stack"].includes(mode)?mode:"auto";
+    root.dataset.duo=preferredLayout(mode);
     shell();
     measureNav();
     if(window.ResizeObserver)new ResizeObserver(measureNav).observe(document.getElementById("masthead"));

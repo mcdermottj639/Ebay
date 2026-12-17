@@ -35,17 +35,17 @@ async function activateWithCacheNames(names) {
 
 test('Card Vault activation only removes its own stale versioned caches', async () => {
   const { deleted, claimed } = await activateWithCacheNames([
-    'card-vault-v74', 'card-vault-v75', 'card-vault-v76', 'card-vault-v77', 'card-vault-v78',
+    'card-vault-v74', 'card-vault-v75', 'card-vault-v76', 'card-vault-v77', 'card-vault-v78', 'card-vault-v79',
     'card-vault-fonts', 'sportshub-v392', 'caddiehq-v297',
     'portfolio-v217', 'some-other-cache', 'card-vault-unrelated'
   ]);
-  assert.deepEqual(deleted, ['card-vault-v74', 'card-vault-v75', 'card-vault-v76', 'card-vault-v77']);
+  assert.deepEqual(deleted, ['card-vault-v74', 'card-vault-v75', 'card-vault-v76', 'card-vault-v77', 'card-vault-v78']);
   assert.equal(claimed, true);
 });
 
 test('Card Vault keeps font, other-app, and current version caches', async () => {
   const { deleted } = await activateWithCacheNames([
-    'card-vault-v78', 'card-vault-fonts', 'sportshub-v392', 'user-cache'
+    'card-vault-v79', 'card-vault-fonts', 'sportshub-v392', 'user-cache'
   ]);
   assert.deepEqual(deleted, []);
 });
@@ -109,7 +109,7 @@ test('catalog is network-first across changing timestamps, with a single offline
   assert.deepEqual([...h.saved.keys()].filter(k => k.includes('data.json')), [h.scope+'data.json']);
   h.serve();
   assert.equal((await (await h.visit('data.json?v=4')).json()).revision, 3);
-  assert.deepEqual([...new Set(h.opened)], ['card-vault-v78']);
+  assert.deepEqual([...new Set(h.opened)], ['card-vault-v79']);
 });
 
 test('unsuccessful, malformed and private responses cannot poison offline data', async () => {
@@ -152,5 +152,5 @@ test('opened scans and local fonts work offline, and unrelated requests bypass t
   assert.equal(await h.visit('data.json?private=1'), undefined);
   assert.equal(await h.visit('data.json', { method: 'POST' }), undefined);
   assert.equal(await h.visit('data.json', { headers: { authorization: 'test' } }), undefined);
-  assert.deepEqual([...new Set(h.opened)], ['card-vault-v78']);
+  assert.deepEqual([...new Set(h.opened)], ['card-vault-v79']);
 });
