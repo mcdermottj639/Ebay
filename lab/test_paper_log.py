@@ -25,4 +25,14 @@ class T(unittest.TestCase):
     def test_hidden_under_30(self):
         log = {"entries": [{"g30": {"hold_wins": True}}]}
         self.assertEqual(P.record(log)["30"]["label"], "not shown yet (1)")
+    def test_ask_flags(self):
+        cards = [{"sku": "A", "listed": True, "asking_price": "100", "owner_listing": {"asking_price": 120}},
+                 {"sku": "B", "listed": True, "asking_price": "100", "owner_listing": {"asking_price": 119.99}},
+                 {"sku": "C", "listed": True, "asking_price": "100", "owner_listing": {"asking_price": 70}},
+                 {"sku": "D", "listed": True, "sold": True, "asking_price": "100", "owner_listing": {"asking_price": 300}},
+                 {"sku": "E", "listed": False, "asking_price": "100", "owner_listing": {"asking_price": 300}},
+                 {"sku": "F", "listed": True, "asking_price": "", "owner_listing": {"asking_price": 300}}]
+        r = P.ask_flags(cards)
+        self.assertEqual(r["listed"], 3)
+        self.assertEqual([(f["sku"], f["side"], f["pct"]) for f in r["flagged"]], [("C", "below", -30.0), ("A", "above", 20.0)])
 if __name__ == "__main__": unittest.main()

@@ -60,6 +60,26 @@ def record(log):
                        "label": f"{w} hold / {len(g)-w} sell" if len(g) >= MIN_SHOWN else f"not shown yet ({len(g)})"}
     return out
 
+ASK_GAP = 0.20
+
+def ask_flags(cards):
+    """Listed, unsold cards whose owner ask sits 20%+ above or below the saved value.
+    Display only: never changes an ask, value or listing."""
+    listed, flagged = 0, []
+    for c in cards:
+        if c.get("sold") or not c.get("listed"): continue
+        try:
+            v = float(c.get("asking_price")); a = float((c.get("owner_listing") or {}).get("asking_price"))
+        except (TypeError, ValueError): continue
+        if v <= 0 or a <= 0: continue
+        listed += 1
+        gap = (a - v) / v
+        if abs(gap) >= ASK_GAP:
+            flagged.append({"sku": c["sku"], "player": c.get("player") or "", "value": v, "ask": a,
+                            "pct": round(gap * 100, 1), "side": "above" if gap > 0 else "below"})
+    flagged.sort(key=lambda f: -abs(f["pct"]))
+    return {"listed": listed, "flagged": flagged}
+
 def main(today=None):
     today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
     data = json.loads((ROOT / "docs" / "data.json").read_text())
@@ -70,7 +90,8 @@ def main(today=None):
     grade(log, history, policy, today)
     LOG.write_text(json.dumps(log, indent=1) + "\n")
     (ROOT / "docs" / "lab.json").write_text(json.dumps(
-        {"as_of": today, "snapshots": len(log["entries"]), "record": record(log)}, indent=1) + "\n")
+        {"as_of": today, "snapshots": len(log["entries"]), "record": record(log),
+         "asks": ask_flags(data["cards"])}, indent=1) + "\n")
     return added, log
 
 if __name__ == "__main__":

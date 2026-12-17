@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-14",
+ "as_of": "2026-12-17",
  "snapshots": 37,
  "record": {
   "30": {
@@ -16,5 +16,42 @@
    "shown": false,
    "label": "not shown yet (0)"
   }
+ },
+ "asks": {
+  "listed": 7,
+  "flagged": [
+   {
+    "sku": "CARD-0028",
+    "player": "Kylian Mbappe",
+    "value": 69.0,
+    "ask": 100.0,
+    "pct": 44.9,
+    "side": "above"
+   },
+   {
+    "sku": "CARD-0024",
+    "player": "Sam LaPorta",
+    "value": 53.0,
+    "ask": 75.0,
+    "pct": 41.5,
+    "side": "above"
+   },
+   {
+    "sku": "CARD-0034",
+    "player": "Jerry Rice / John Taylor",
+    "value": 185.0,
+    "ask": 240.0,
+    "pct": 29.7,
+    "side": "above"
+   },
+   {
+    "sku": "CARD-0029",
+    "player": "Cade Cunningham",
+    "value": 232.0,
+    "ask": 300.0,
+    "pct": 29.3,
+    "side": "above"
+   }
+  ]
  }
 }

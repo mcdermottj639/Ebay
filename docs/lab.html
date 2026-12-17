@@ -1,7 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Card Vault lab</title>
 <style>:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--card:#f3f1ea}@media(prefers-color-scheme:dark){:root{--bg:#0d0d0d;--fg:#f2e9c9;--mut:#a89f80;--card:#1a1a17}}
-body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}h1{font-size:20px}.t{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}.m{color:var(--mut);font-size:12px}b{font-size:22px}</style></head>
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}h1{font-size:20px}.t{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}.m{color:var(--mut);font-size:12px}b{font-size:22px}.r{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--mut)}.r span{min-width:0;overflow-wrap:anywhere}.up{color:#c9a227}.dn{color:#c0703a}</style></head>
 <body><h1>Lab: sell or hold (paper)</h1><p class="m">Lab preview. Paper grades only, never real trades. Not shown until 30 graded snapshots.</p><div id="o">Loading…</div>
 <script>fetch("lab.json").then(function(r){return r.json()}).then(function(d){var h='<div class="t"><b>'+d.snapshots+'</b> paper snapshots<div class="m">as of '+d.as_of+'</div></div>';
 ["30","90"].forEach(function(n){var r=d.record[n];h+='<div class="t"><b>'+r.label+'</b><div class="m">hold '+n+' days vs sell now, net of fees</div></div>'});
+var a=d.asks;if(a){function e(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]})}
+h+='<div class="t"><b>'+a.flagged.length+' of '+a.listed+'</b> asks 20%+ off saved value<div class="m">display only; saved value is a reference, not a sold price</div>';
+a.flagged.forEach(function(f){h+='<div class="r"><span>'+e(f.player)+' <span class="m">'+e(f.sku)+'</span></span><span class="'+(f.side=="above"?"up":"dn")+'">ask $'+f.ask.toFixed(2)+' vs $'+f.value.toFixed(2)+' ('+(f.pct>0?"+":"")+f.pct+'%)</span></div>'});h+='</div>'}
 document.getElementById("o").innerHTML=h}).catch(function(){document.getElementById("o").textContent="No lab data."});</script></body></html>
