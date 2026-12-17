@@ -2,11 +2,97 @@
 
 Guidance for Claude Code when working in this project. Keep this file current.
 
+## Card Vault v79 · December 16, 2026
+
+Full is the default wide layout. The former Automatic preference maps to
+Full. Explicit Book, Split (top / bottom) and Compact selections persist.
+Under 680 CSS px use the phone layout without changing the saved wide choice.
+Keep the dark gold and light ivory themes, original scans and display case.
+
+- Today and Inventory share movement history. Full opens the exact card from
+  the gallery. Book and Split keep the linked inspector. Detail groups scan,
+  value history, price evidence, owner tools and listing details. Mode changes
+  keep the selected card and preserve any trial input.
+- Only matched movement windows show change columns. Previous sources and
+  archived prices use discrete points. Keep sold records out of the trial.
+- The calculator calls Selling.saleBreakdown with a hypothetical price and a
+  copy of the policy. Its temporary fee override never modifies storage, a
+  listed price, plan, catalog or account. Preserve unknowns and exact cents.
+- Results groups sales, collection mix and history. Full lets Sell, Buy and
+  Results scroll as continuous documents. Research, fees, protections, source
+  data and publishing workflows are unchanged. Only the app_version marker
+  changes in the tracked catalog.
+- Run node --test tests/*.cjs and python tests/browser_movement.py. Check
+  Full, Book, Split and folded layouts, both themes, a source change, unknown
+  costs, Back, the offline shell and untouched plans.
+
+## Card Vault v78 draft · December 16, 2026 (ChatGPT)
+The draft restores the v76 CV coin and black and gold finish across the newer
+screens. Fresh installs use dark mode. A saved light preference keeps the ivory
+palette. Keep the local fonts and the v78 offline shell.
+
+The Clubhouse mode now functions as a player profile instead of only restyling
+one slab. It totals the exact held records for the selected player, keeps an
+unknown aggregate unavailable when none are valued, shows held/listed/valued
+coverage, and opens Inventory with that exact player search in one tap.
+- Display only. No inventory, price, movement, protection, transaction, research,
+  publisher, schedule or private record changes.
+- The selected slab, original scan, Inspect, saved value, Compare and Display
+  case mode stay intact. The profile and Inventory use one exact held-card
+  filter. Shared cards belong to the full recorded player label only. Editing
+  the search switches to ordinary keyword matching and can find shared cards.
+  Keep cents in both inventory layouts, ask tooltips and detail. Zero is a
+  recorded amount and missing prices stay unavailable. Use gold and bronze in
+  Results and copper for losses. Preserve the original team colors. The player
+  shortcut returns to the original scan. The tracked catalog release marker
+  matches the shell to avoid suggesting an older update.
+- Validate exact-player grouping, unknown totals, compact/Book/stack/desktop,
+  both themes, search/selection/scroll/Back, offline cache and release checks.
+- Draft only. Claude must review the exact revision before Jack can authorize a release.
+
+## Card Vault v77 · December 16, 2026 (ChatGPT)
+The owner approved combining the Exhibit display case, Exchange analytics and
+Clubhouse player view for release. This supersedes the v76 visual notes below.
+- Today opens first on a fresh root launch. Keep deep links and active sessions.
+  Each headline opens its contributing rows. Unknown profit stays unknown.
+  Separate listed asks, saved references, reported sales, estimated net and payouts.
+  Matched holdings uses the shared movement engine and its available-history window.
+- Inventory pairs a gallery or list with the selected card, exact available photo,
+  zoom, comparison, favorite and saved filters. Keep the original detail and
+  My Numbers flows. Device preferences use cv-display-case and cv-duo-layout.
+  Compact, Book and top/bottom can be selected from the masthead.
+- Results opens interactive allocations, sale details and matched history.
+  Sell uses the existing planner for hypothetical offers and costs. Buy links
+  the research queue to supporting or missing evidence. Preserve all older tools,
+  owner corrections, protection, the $10 movement rule and stale flags.
+- Light default, remembered theme, local licensed fonts and scoped v77 cache.
+  One public catalog cache key handles timestamped refreshes. No new financial
+  feeds, actions, publisher changes, scheduled research edits or owner data.
+- Check with node --test tests/*.cjs including test_exhibit, test_offer_desk
+  and test_sw_cache, the existing catalog checks, build and browser journeys.
+  Validate dark and light at 320, 390, 744 and 1280. Use hardware for hinge
+  and status overlay verification when available.
+
 ## What this is
 A spreadsheet-driven toolkit for running a **sports-card + merch business on
 eBay**, built for a **non-technical owner**. The owner mostly edits a CSV and
 sends card photos; Claude does the rest (cataloging, pricing, drafting,
 listing, deal-finding). Python 3, standard-library-first, no framework.
+
+## Home Screen widget file - December 16, 2026 (Claude, draft PR)
+`build_web.py` also writes `docs/widget.json` (`build_widget` + `check_widget`), served at
+https://mcdermottj639.github.io/Ebay/widget.json. The Pages workflow rebuilds it on every
+deploy, so it is git-ignored and never committed.
+- **movers**: unsold non-merch cards whose latest `price_series` value is $25+, top 25 by
+  the larger of the 7- and 30-day % change. A change compares the series point nearest 7
+  days (within 3) or 30 days (within 10) before the latest. It is null with no such point,
+  with a correction in the window, or when the value now comes from recorded sales (v51 rule).
+- **listed**: the app's listed cards with ask, item ID, first listed time and the open eBay
+  offer the app shows (selling.js `liveOffer`: amount and timing only; `expires_at` only when
+  eBay stated one).
+- **sold**: `summary.revenue`, `summary.sold` and the earliest sold date.
+- Never: buyer names or handles, order or message details, Gmail IDs, cost, profit, fees or
+  notes. `check_widget` refuses those keys and anything over 50 KB; `tests/test_widget.py`.
 
 ## Phase 3 layout - v76, December 11, 2026 (Claude)
 Jack (layout rule Dec 11: numbers up top on first view, detail below; tested first in the Card Vault
