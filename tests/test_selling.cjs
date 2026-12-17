@@ -201,3 +201,16 @@ test('v69 email offers: live offer builds a reviewable plan; expired or sold nev
   assert.equal(S.planFor(card,{offer:{amount:230}},now).label,'Review private offer');
   assert.equal(S.builtPlan({...base,listed:true},A,now),null);
 });
+test('askFlags counts listings whose ask is 20%+ from saved value, widest first', () => {
+  const L = (sku, v, a, extra) => ({...base, sku, asking_price: v, listed: 'yes', owner_listing: {status: 'listed', asking_price: a}, ...extra});
+  const cards = [L('A', '100', 120), L('B', '100', 119.99), L('C', '100', 50), L('D', '100', null), L('E', '', 90),
+    L('F', '100', 300, {sold: true}), {...base, sku: 'G', asking_price: '100', owner_listing: {asking_price: 500}}];
+  const r = S.askFlags(cards);
+  assert.equal(r.priced, 3);
+  assert.deepEqual(r.flagged.map(c => c.sku), ['C', 'A']);
+  assert.equal(S.askGap(cards[3]), null);
+  assert.equal(S.askFlags(cards, 0.5).flagged.length, 1);
+  const data = require('../docs/data.json');
+  const live = S.askFlags(data.cards);
+  assert.ok(live.flagged.length <= live.priced);
+});

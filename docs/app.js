@@ -1904,8 +1904,20 @@
     if (mode === "drafts") { wrap.appendChild(savedLotDrafts()); return wrap; }
     if (mode === "listings") {
       listed.sort(function (a, b) { return (Selling.listingAge(b) || 0) - (Selling.listingAge(a) || 0) || (Selling.reference(b) || 0) - (Selling.reference(a) || 0); });
-      var grid = el('<div class="listing-grid"></div>');
-      listed.forEach(function (c) { grid.appendChild(listingCard(c)); });
+      var grid = el('<div class="listing-grid"></div>'), flags = Selling.askFlags(listed), lf = flags.flagged.length ? state.listingFilter || "all" : "all";
+      if (flags.priced) {
+        var askBar = el('<div class="ask-gap-bar"><p class="section-note"><b>' + flags.flagged.length + " of " + flags.priced + "</b> asks sit 20% or more from the saved value. Asks are not sales.</p></div>");
+        var askChips = el('<div class="chip-row state-chips" role="group" aria-label="Filter listings"></div>');
+        [["all", "All", listed.length], ["gap", "20%+ off", flags.flagged.length]].forEach(function (k) {
+          if (k[0] === "gap" && !k[2]) return;
+          var b = el('<button type="button" class="fchip' + (lf === k[0] ? " on" : "") + '" aria-pressed="' + (lf === k[0]) + '">' + esc(k[1]) + " <b>" + k[2] + "</b></button>");
+          b.onclick = function () { state.listingFilter = k[0]; render(true); };
+          askChips.appendChild(b);
+        });
+        askBar.appendChild(askChips);
+        wrap.appendChild(askBar);
+      }
+      (lf === "gap" ? flags.flagged : listed).forEach(function (c) { grid.appendChild(listingCard(c)); });
       wrap.appendChild(listed.length ? grid : emptyPanel("No recorded listings", "Your confirmed eBay listings will appear here."));
       return wrap;
     }

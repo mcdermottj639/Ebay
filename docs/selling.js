@@ -14,6 +14,18 @@
   function held(c) { return !yes(c.sold); }
   function listed(c) { return held(c) && (yes(c.listed) || (c.owner_listing || {}).status === "listed"); }
   function reference(c) { return amount(c.asking_price); }
+  // Listed card's eBay ask vs its saved value: (ask - value) / value, or null when either is missing.
+  function askGap(c) {
+    if (!listed(c)) return null;
+    var ask = amount((c.owner_listing || {}).asking_price), ref = reference(c);
+    return ask == null || !(ref > 0) || !(ask > 0) ? null : (ask - ref) / ref;
+  }
+  // Listings whose ask sits `limit` (default 20%) or more above or below the saved value, widest gap first.
+  function askFlags(cards, limit) {
+    var lim = limit == null ? 0.2 : limit, priced = (cards || []).filter(function (c) { return askGap(c) !== null; });
+    var flagged = priced.filter(function (c) { return Math.abs(askGap(c)) >= lim - 1e-9; }).sort(function (a, b) { return Math.abs(askGap(b)) - Math.abs(askGap(a)); });
+    return {priced: priced.length, flagged: flagged};
+  }
   function cost(c) { return amount(c.cost); }
   function day(s) {
     var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
@@ -315,5 +327,5 @@
     var sold=cards.filter(function(c) { return !held(c); }), known=sold.filter(function(c) { return cost(c) !== null; });
     return {held:cards.filter(held).length, listed:cards.filter(listed).length, sold:sold.length, revenue:round(sold.reduce(function(n,c) { return n + (amount(c.sold_price) || 0); },0)), gross:known.length === sold.length && sold.length ? round(known.reduce(function(n,c) { return n + (amount(c.sold_price) || 0) - cost(c); },0)) : null, knownSoldCosts:known.length, heldCostCount:cards.filter(function(c) { return held(c) && cost(c) !== null; }).length, knownCapital:round(cards.filter(held).reduce(function(n,c) { return n + (cost(c) || 0); },0)), net:sold.length && sold.every(function(c) { return typeof (c.owner_listing || {}).net_profit === "number" && Number.isFinite(c.owner_listing.net_profit); }) ? round(sold.reduce(function(n,c) { return n+c.owner_listing.net_profit; },0)) : null};
   }
-  return {amount:amount,round:round,held:held,listed:listed,reference:reference,cost:cost,today:today,formatDate:formatDate,daysSince:daysSince,protectedCard:protectedCard,batchEligible:batchEligible,groups:groups,soldEvidence:soldEvidence,soldRows:soldRows,listingAge:listingAge,planFor:planFor,premium:premium,emailOffers:emailOffers,liveOffer:liveOffer,bestOffer:bestOffer,builtPlan:builtPlan,lotQuote:lotQuote,normalizeOffer:normalizeOffer,offerDeadline:offerDeadline,offerQuote:offerQuote,parseOfferExchange:parseOfferExchange,exportOfferExchange:exportOfferExchange,lotTitle:lotTitle,lotDescription:lotDescription,results:results,saleBreakdown:saleBreakdown,moneySplit:moneySplit};
+  return {amount:amount,round:round,held:held,listed:listed,reference:reference,cost:cost,today:today,formatDate:formatDate,daysSince:daysSince,protectedCard:protectedCard,batchEligible:batchEligible,groups:groups,soldEvidence:soldEvidence,soldRows:soldRows,listingAge:listingAge,askGap:askGap,askFlags:askFlags,planFor:planFor,premium:premium,emailOffers:emailOffers,liveOffer:liveOffer,bestOffer:bestOffer,builtPlan:builtPlan,lotQuote:lotQuote,normalizeOffer:normalizeOffer,offerDeadline:offerDeadline,offerQuote:offerQuote,parseOfferExchange:parseOfferExchange,exportOfferExchange:exportOfferExchange,lotTitle:lotTitle,lotDescription:lotDescription,results:results,saleBreakdown:saleBreakdown,moneySplit:moneySplit};
 }));
