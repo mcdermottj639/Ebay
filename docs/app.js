@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v77";
+  var APP_VERSION = "v78";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -20,6 +20,12 @@
   function rememberView(){
     if(!state.data||restoringView)return;
     journey.positions[viewKey()]=window.scrollY||0;
+    var gallery=document.querySelector('#view .cv-gallery');
+    if(gallery)journey.positions.gallery=gallery.scrollTop;
+    journey.player=caseFilter.player||"";
+    journey.playerFilters=journey.player?Object.assign({},caseFilter):null;
+    journey.playerSKU=journey.player?caseSKU:"";
+    journey.originSKU=journey.player?exhibitSelection:"";
     journey.tab=state.tab;journey.q=state.q;journey.sellMode=state.sellMode;journey.planFilter=state.planFilter;journey.sellSearch=state.sellSearch||'';
     try{sessionStorage.setItem('cv-journey-v1',JSON.stringify(journey));}catch(e){}
   }
@@ -34,6 +40,12 @@
     if(state.data&&state.renderedValuePeriod!==state.valuePeriod)render(true);
     if(modalFocus&&document.contains(modalFocus))modalFocus.focus({preventScroll:true});
     else {var restored=modalFocus&&modalFocus.dataset&&modalFocus.dataset.sku?Array.from(document.querySelectorAll('#view [data-sku]')).filter(function(n){return n.dataset.sku===modalFocus.dataset.sku;})[0]:null;var fallback=restored||document.querySelector('#view .period-control button[aria-pressed="true"]')||document.querySelector('.dock button.on');if(fallback)fallback.focus({preventScroll:true});}
+    // Mobile browsers can reset the page when body overflow is restored after
+    // a sheet closes. Reapply the position captured by beginDialog so Back
+    // returns to the same collection row without changing any view state.
+    var position=Number(journey.positions[viewKey()])||0;
+    window.scrollTo(0,position);
+    requestAnimationFrame(function(){window.scrollTo(0,position);});
   }
 
   // ---------- helpers ----------
@@ -631,13 +643,15 @@
     draw(); return section;
   }
   function slabTile(c) {
-    var ref = Selling.reference(c), o = c.owner_listing || {}, listed = Selling.listed(c), m = cardMovement(c);
-    var b = el('<button class="slab-tile movement-tile" type="button" data-sku="' + esc(c.sku) + '" aria-label="' + esc((c.player || "Card") + ", " + (ref == null ? "no saved value" : displayPrice(ref)) + ', ' + (m.available ? movePct(m.pct) + ' in ' + state.valuePeriod : movementGap(m))) + '"><span class="slab-stage">' + slab(c) + (!c.image ? '<span class="photo-needed">Photo needed</span>' : '') + '</span><span class="tile-meta"><span class="tile-name">' + esc(c.player) + '</span><span class="tile-set">' + esc(subline(c)) + '</span><span class="tile-grade">' + esc(c.graded ? c.grader + ' ' + c.grade : c.is_merch ? 'Memorabilia' : 'Raw') + (c.serial_run ? ' · /' + esc(c.serial_run) : '') + '</span><span class="tile-money"><b>' + displayPrice(ref) + '</b></span>' + movementHtml(m, true) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span>' + (listed ? '<span class="tile-flag">On eBay' + (o.asking_price ? ' · ' + money0(o.asking_price) : '') + askChip(c) + '</span>' : '') + '</span></button>');
+    var ref = Selling.reference(c), ask = Selling.amount((c.owner_listing || {}).asking_price), listed = Selling.listed(c), m = cardMovement(c);
+    var price = exhibitMoney(ref);
+    var b = el('<button class="slab-tile movement-tile" type="button" data-sku="' + esc(c.sku) + '" aria-label="' + esc((c.player || "Card") + ", " + (ref == null ? "no saved value" : price) + ', ' + (m.available ? movePct(m.pct) + ' in ' + state.valuePeriod : movementGap(m))) + '"><span class="slab-stage">' + slab(c) + (!c.image ? '<span class="photo-needed">Photo needed</span>' : '') + '</span><span class="tile-meta"><span class="tile-name">' + esc(c.player) + '</span><span class="tile-set">' + esc(subline(c)) + '</span><span class="tile-grade">' + esc(c.graded ? c.grader + ' ' + c.grade : c.is_merch ? 'Memorabilia' : 'Raw') + (c.serial_run ? ' · /' + esc(c.serial_run) : '') + '</span><span class="tile-money"><b>' + price + '</b></span>' + movementHtml(m, true) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span>' + (listed ? '<span class="tile-flag">On eBay' + (ask != null ? ' · ' + exhibitMoney(ask) : '') + askChip(c) + '</span>' : '') + '</span></button>');
     b.onclick = function () { openModal(c); }; return b;
   }
   function cardRow(c) {
     var ref = Selling.reference(c), m = cardMovement(c);
-    var b = el('<button class="card-row movement-row" type="button" data-sku="' + esc(c.sku) + '">' + slab(c, "sm") + '<span class="row-main"><b>' + esc(c.player) + '</b><small>' + esc(subline(c)) + '</small>' + badges(c) + askChip(c) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span></span><span class="row-money"><b>' + displayPrice(ref) + '</b>' + movementHtml(m, true) + '</span></button>');
+    var price = exhibitMoney(ref);
+    var b = el('<button class="card-row movement-row" type="button" data-sku="' + esc(c.sku) + '">' + slab(c, "sm") + '<span class="row-main"><b>' + esc(c.player) + '</b><small>' + esc(subline(c)) + '</small>' + badges(c) + askChip(c) + '<span class="value-observed">' + esc(m.available ? moveStamp(m) : basisText(c, mySold(c))) + '</span></span><span class="row-money"><b>' + price + '</b>' + movementHtml(m, true) + '</span></button>');
     b.onclick = function () { openModal(c); }; return b;
   }
 
@@ -661,11 +675,17 @@
     });
     return s;
   }
-  function goInventory(filter) {
+  function goInventory(filter, query, playerCard) {
     caseReset();
     state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventoryTier = "all"; state.inventorySport = "all";
     state.inventoryMovement = "all";
-    state.q = ""; state.bucket = "All";
+    state.q = query || ""; state.bucket = "All";
+    journey.positions.gallery=0;
+    if (playerCard) {
+      caseFilter.player=playerCard.player;
+      caseSelect(playerCard.sku);
+      journey.positions.collection=0;
+    }
     if (filter === "listed" || filter === "unlisted") state.inventoryStatus = filter;
     else if (filter === "t1" || filter === "t2" || filter === "t3") state.inventoryTier = filter;
     else if (filter && filter !== "all") state.inventoryType = filter;
@@ -966,9 +986,9 @@
     var ask = Selling.amount((c.owner_listing || {}).asking_price), ref = Selling.reference(c);
     if (ask == null || !(ref > 0)) return "";
     var pct = Math.round((ask - ref) / ref * 100);
-    return '<span class="ask-chip ' + (pct > 0 ? "up" : pct < 0 ? "down" : "flat") + '" title="' + esc("eBay ask " + money0(ask) + " vs saved value " + displayPrice(ref)) + '">ask ' + (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + '%</span>';
+    return '<span class="ask-chip ' + (pct > 0 ? "up" : pct < 0 ? "down" : "flat") + '" title="' + esc("eBay ask " + exhibitMoney(ask) + " vs saved value " + exhibitMoney(ref)) + '">ask ' + (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + '%</span>';
   }
-  // A thin bar per sale in Sold so far = the app's net estimate ÷ sale price; a loss shows in red.
+  // A thin bar per sale in Sold so far = the app's net estimate ÷ sale price; a loss shows in copper.
   function keptBar(row, c, pr) {
     var n = pr == null ? null : netOf(c), price = Selling.amount(c.sold_price);
     if (n == null || !(price > 0)) return;
@@ -1037,23 +1057,51 @@
     return grid;
   }
   var exhibitSelection='', exhibitMode='case';
+  function exhibitPlayerData(card, cards) {
+    var rows=(cards||[]).filter(function(c){return inPlayerCollection(c,card.player);});
+    var values=rows.map(Selling.reference).filter(function(v){return v!=null;});
+    return {
+      rows:rows,
+      count:rows.length,
+      value:values.length?Selling.round(values.reduce(function(sum,v){return sum+v;},0)):null,
+      valued:values.length,
+      listed:rows.filter(Selling.listed).length
+    };
+  }
+  function inPlayerCollection(c,player) {
+    return !!c && !c.sold && !c.is_merch && c.player===player;
+  }
   function exhibitStage() {
-    var photos=heldCards().filter(c=>c.image && !c.is_merch).sort((a,b)=>Selling.reference(b)-Selling.reference(a));
+    var held=heldCards(), profiles=new Map();
+    var photos=held.filter(c=>c.image && !c.is_merch).sort((a,b)=>Selling.reference(b)-Selling.reference(a));
     if (!photos.length) return null;
     var shell=el('<section class="ex-stage" aria-label="Collector’s showcase"></section>');
+    // Reuse the controls and player totals only within this rendered snapshot.
+    var paging=el('<div class="ex-paging"></div>'), selected;
+    photos.forEach(function(card,n){
+      var b=el('<button type="button" aria-label="Select '+esc(card.player+' '+card.sku)+'" aria-pressed="false"></button>');
+      b.onclick=()=>select(n,true);
+      paging.appendChild(b);
+    });
     function select(i, focus) {
       var idx=(i+photos.length)%photos.length,c=photos[idx];
       exhibitSelection=c.sku;
-      var player=exhibitMode==='player', colors=teamColors(c.team);
+      var player=exhibitMode==='player', colors=teamColors(c.team), ref=Selling.reference(c);
+      if(player && !profiles.has(c.player)) profiles.set(c.player,exhibitPlayerData(c,held));
+      var profile=player?profiles.get(c.player):null;
+      var cardPrice=ref==null?'Price unknown':player?'Card '+exhibitMoney(ref):exhibitMoney(ref)+' saved';
       var bio=[c.year,c.team,c.graded?[c.grader,c.grade].join(' '):'Raw',c.serial_run?'/'+c.serial_run:''].filter(Boolean).map(esc).join(' · ');
       var set=[c.set,c.insert||c.parallel,c.card_number?'#'+c.card_number:''].filter(Boolean).map(esc).join(' · ');
       shell.style.setProperty('--club',colors[0]);shell.style.setProperty('--stripe',colors[1]);
       shell.classList.toggle('clubhouse',player);
+      var playerLabel=player
+        ? 'View '+profile.count+(profile.count===1?' card':' cards')+' for '+c.player
+        : 'Open '+c.player+' '+c.sku;
+      var playerSummary=profile?`<div class="ex-club-summary"><b>${exhibitMoney(profile.value)} saved</b><span>${profile.count} held · ${profile.listed} listed · ${profile.valued} valued</span><button class="ex-player-open" type="button">View all ${profile.count}</button></div>`:'';
       shell.innerHTML=`<div class="ex-selector"><button type="button" aria-pressed="${!player}">Display case</button><button type="button" aria-pressed="${player}">Player</button><small>${idx+1} / ${photos.length}</small></div>
         <div class="ex-scene"><div class="ex-plinth"></div></div>
-        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button type="button">${esc(c.player)}</button><p>${set}</p></div>
-        <div class="ex-paging"></div>
-        <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${Selling.reference(c)==null?'Price unknown':exhibitMoney(Selling.reference(c))+' saved'}</button><button type="button">Compare</button></div>`;
+        <div class="ex-bio" aria-live="polite"><small>${bio}</small><button class="ex-player-name" type="button" aria-label="${esc(playerLabel)}">${esc(c.player)}</button><p>${set}</p>${playerSummary}</div>
+        <div class="ex-footer"><button type="button">Inspect slab</button><button type="button">${cardPrice}</button><button type="button">Compare</button></div>`;
       shell.querySelectorAll('.ex-selector button').forEach(function(b,n){b.onclick=function(){exhibitMode=n?'player':'case';select(idx);shell.querySelectorAll('.ex-selector button')[n].focus({preventScroll:true});};});
       var stage=shell.querySelector('.ex-scene');
       (player||photos.length===1?[0]:photos.length===2?[1,0]:[-1,1,0]).forEach(function(d){
@@ -1063,13 +1111,18 @@
         btn.querySelector('img').onerror=function(){this.hidden=true;btn.appendChild(el('<span>Photo unavailable</span>'));};
         stage.appendChild(btn);
       });
-      var paging=shell.querySelector('.ex-paging');
-      photos.forEach(function(card,n){
-        var b=el('<button type="button" aria-label="Select '+esc(card.player+' '+card.sku)+'" aria-pressed="'+(idx===n)+'"></button>');
-        b.onclick=()=>select(n,true);paging.appendChild(b);
-      });
-      if(focus)paging.children[idx].focus({preventScroll:true});
-      shell.querySelector('.ex-bio button').onclick=()=>openModal(c);
+      shell.querySelector('.ex-footer').before(paging);
+      if(selected) selected.setAttribute('aria-pressed','false');
+      selected=paging.children[idx];
+      selected.setAttribute('aria-pressed','true');
+      if(focus)selected.focus({preventScroll:true});
+      function showPlayerCards(){goInventory('all',c.player,c);}
+      shell.querySelector('.ex-player-name').onclick=player?showPlayerCards:()=>openModal(c);
+      var playerOpen=shell.querySelector('.ex-player-open');
+      if(playerOpen) {
+        playerOpen.onclick=showPlayerCards;
+        playerOpen.insertAdjacentHTML('beforeend',icon('arrow'));
+      }
       var actions=shell.querySelectorAll('.ex-footer button');
       actions[0].onclick=()=>caseLens(c);actions[1].onclick=()=>openModal(c);actions[2].onclick=()=>caseCompare(c);
       var start;
@@ -1296,6 +1349,24 @@
     var spread=el('<div class="cv-case-spread"><div class="cv-gallery"></div><aside class="cv-case-inspector" aria-label="Selected card" aria-live="polite"></aside></div>');
     var gallery=spread.firstChild, pane=spread.lastChild;
     var cap=el('<div class="cv-case-title"><h1>Collection</h1><button type="button">Value history '+icon("pulse")+'</button></div>');
+    var backToPlayer=el('<button type="button" class="cv-player-back">'+icon('chevron')+'Player profile</button>');
+    cap.insertBefore(backToPlayer,cap.firstChild);
+    backToPlayer.onclick=function(){
+      var original=findCard(exhibitSelection);
+      if(!inPlayerCollection(original,caseFilter.player)||!original.image){
+        var photo=held.find(function(c){return inPlayerCollection(c,caseFilter.player)&&c.image;});
+        if(!photo)return;
+        exhibitSelection=photo.sku;
+      }
+      exhibitMode='player';
+      setTab('today');
+      var target=document.querySelector('.ex-player-open');
+      if(target)requestAnimationFrame(function(){
+        if(!target.isConnected)return;
+        target.focus({preventScroll:true});
+        target.closest('.ex-stage').scrollIntoView({block:'center'});
+      });
+    };
     var analysis=el('<section class="cv-case-history" tabindex="-1"><button type="button">↑ Back to collection</button></section>');
     cap.lastChild.onclick=function(){analysis.focus({preventScroll:true});analysis.scrollIntoView({block:"start"});};
     analysis.firstChild.onclick=function(){tools.querySelector("input").focus({preventScroll:true});w.scrollIntoView({block:"start"});};
@@ -1317,6 +1388,8 @@
     layouts.appendChild(el('<button type="button" aria-label="Detailed display">'+icon("stack")+'</button>'));
     var search=tools.querySelector("input");
     search.placeholder="Player, set, cert or SKU";
+    var scopeLabel=el('<span class="cv-player-label" aria-hidden="true">Player</span>');
+    search.before(scopeLabel);
     gallery.appendChild(tools);
     var CHIPS = [["all", "All"], ["graded", "Graded"], ["raw", "Raw"], ["auto", "Autos"], ["numbered", "Numbered"], ["rookie", "Rookies"], ["listed", "On eBay"], ["unlisted", "Unlisted"], ["lot", "Lot ready"], ["missing", "No cost yet"]].concat(sports.map(function (s) { return ["sport:" + s, s]; }));
     var chipRow = el('<div class="chip-row" role="group" aria-label="Filter inventory"></div>');
@@ -1388,7 +1461,7 @@
         var b = el('<button type="button" class="fchip' + (on ? " on" : "") + '" aria-pressed="' + on + '">' + esc(ch[1]) + "</button>");
         b.onclick = function () {
           var k = ch[0];
-          if (k === "all") { caseReset();fields.querySelectorAll("select").forEach(function(s){s.value="";});state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventorySport = "all"; state.inventoryTier = "all"; }
+          if (k === "all") { caseFilter=caseFilter.player?{player:caseFilter.player}:{};fields.querySelectorAll("select").forEach(function(s){s.value="";});state.inventoryType = "all"; state.inventoryStatus = "all"; state.inventorySport = "all"; state.inventoryTier = "all"; }
           else if (k.indexOf("sport:") === 0) state.inventorySport = chipOn(k) ? "all" : k.slice(6);
           else if (["listed", "unlisted", "lot", "missing"].indexOf(k) >= 0) state.inventoryStatus = chipOn(k) ? "all" : k;
           else state.inventoryType = chipOn(k) ? "all" : k;
@@ -1410,7 +1483,8 @@
           caseFilter.view==="Favorites"&&!caseStar(c) || caseFilter.view==="Protected"&&!Selling.protectedCard(c,workspace.limit,workspace.includeSpecial)) return false;
       var tokens=String(state.q||"").trim().toLowerCase().split(/\s+/);
       var extended=[c.cert,c.serial_run?"/"+c.serial_run:"",c.player,c.sku,c.line,c.team,caseGrade(c),c.title].join(" ").toLowerCase();
-      return (state.bucket === "Merch" ? c.is_merch : state.bucket === "Cards" ? !c.is_merch : true) && (matchQuery(c)||tokens.every(function(t){return extended.includes(t);})) &&
+      var match=caseFilter.player ? inPlayerCollection(c,caseFilter.player) : matchQuery(c)||tokens.every(function(t){return extended.includes(t);});
+      return (state.bucket === "Merch" ? c.is_merch : state.bucket === "Cards" ? !c.is_merch : true) && match &&
         (state.inventoryMovement === "all" || move.direction === state.inventoryMovement) &&
         (state.inventorySport === "all" || c.sport === state.inventorySport) &&
         (state.inventoryTier === "all" || ((Selling.reference(c) || 0) > 0 && tierKey(c) === state.inventoryTier)) &&
@@ -1419,13 +1493,24 @@
     }
     function update() {
       var shown = held.filter(matches);
+      var player=caseFilter.player;
+      gallery.classList.toggle('cv-player-view',!!player);
+      scopeLabel.hidden=!player;
+      backToPlayer.hidden=!player||!held.some(function(c){return c.image&&inPlayerCollection(c,player);});
+      cap.querySelector('h1').hidden=!backToPlayer.hidden;
+      search.setAttribute('aria-description',player?'Exact player name only. Edit to include shared cards and other matches.':'Search all inventory.');
       picker.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",String(x.textContent===(caseFilter.view||"All")));});
       var mode=state.inventoryLayout==="list"?1:casePrefs.detail?2:0;
       layouts.querySelectorAll("button").forEach(function(x,i){x.setAttribute("aria-pressed",String(i===mode));x.classList.toggle("on",i===mode);});
       gallery.classList.toggle("cv-detail-view",mode===2);
       reset.hidden=shown.length===held.length&&(!caseFilter.view||caseFilter.view==="All")&&!state.q&&!facets.some(function(k){return caseFilter[k];})&&state.inventoryMovement==="all";
       results.innerHTML = "";
-      count.innerHTML = "<b>" + shown.length + "</b> " + (shown.length === 1 ? "item" : "items") + (state.q ? " matching “" + esc(state.q) + "”" : "") + " · " + money0(sumRef(shown)) + " saved value · " + esc(state.valuePeriod === "ALL" ? "available history" : state.valuePeriod + " changes");
+      var savedTotal=shown.some(c=>Selling.reference(c)!=null)?sumRef(shown):null;
+      count.innerHTML = "<b>" + shown.length + "</b> " + (shown.length === 1 ? "item" : "items") + (state.q ? " matching “" + esc(state.q) + "”" : "") + " · " + exhibitMoney(savedTotal) + " saved value · " + esc(state.valuePeriod === "ALL" ? "available history" : state.valuePeriod + " changes");
+      if(player){
+        var profile=exhibitPlayerData({player:player},shown);
+        count.innerHTML='Exact name · <b>'+profile.count+(profile.count===1?' card':' cards')+'</b> · '+profile.valued+' valued · <b>'+exhibitMoney(profile.value)+'</b> saved';
+      }
       if (!shown.length) {
         var empty = emptyPanel("No matching cards", "Clear the filters or try another player, team or set.");
         caseInspector(null,pane);
@@ -1460,7 +1545,7 @@
       results.querySelectorAll("button[data-sku]").forEach(function(btn){btn.classList.toggle("cv-starred",caseStar(findCard(btn.dataset.sku)));});
       var current=findCard(caseSKU);if(current){var star=pane.querySelector(".cv-case-actions button");if(star){star.textContent=caseStar(current)?"★ Favorite":"☆ Favorite";star.setAttribute("aria-pressed",String(caseStar(current)));}}
     });
-    tools.querySelector("input").oninput = function () { state.q = this.value; update(); };
+    search.oninput = function () { delete caseFilter.player; state.q = this.value; update(); };
     tools.querySelector("select").onchange = function () { casePrefs.photos=this.value==="photos";caseSave();state.sort=casePrefs.photos?"val-desc":this.value;saveViewPrefs();update(); };
     tools.querySelectorAll(".layout-toggle button").forEach(function (b, i) {
       b.onclick = function () {
@@ -2277,17 +2362,18 @@
   }
   function valueBlock(c) {
     var ref = Selling.reference(c), cost = Selling.cost(c), ms = mySold(c), o = c.owner_listing || {}, ask = Selling.listed(c) ? Selling.amount(o.asking_price) : null;
-    var lab, big, sub;
-    if (c.sold) { lab = "Sold for"; big = money(num(c.sold_price)); sub = c.sold_date ? "On " + savedDate(c.sold_date) : ""; }
-    else { lab = "Saved value"; big = ref ? displayPrice(ref) : "—"; sub = ref ? basisText(c, ms) : "No value yet. Check Product Research."; }
-    var base = c.sold ? num(c.sold_price) : ref, profit = cost != null && base ? base - cost : null;
-    var t1 = '<div class="stat-tile"><span class="st-k">You paid</span>' + (cost != null ? '<span class="st-v">' + money0(cost) + "</span>" + (base ? Charts.meter(Math.min(cost, base), base, { label: "Cost as a share of value" }) + '<span class="st-n">' + Math.round(cost / base * 100) + "% of value</span>" : "") : '<button class="mhadd" id="mhAddCost" type="button">+ Add</button><span class="st-n">Unlocks profit</span>') + "</div>";
-    var t2 = '<div class="stat-tile"><span class="st-k">' + "Gross profit" + '</span><span class="st-v ' + (profit == null ? "" : profit >= 0 ? "up" : "down") + '">' + (profit == null ? "—" : (profit >= 0 ? "+" : "−") + money0(Math.abs(profit))) + '</span><span class="st-n">' + (profit == null ? "Needs your cost" : "Before fees & shipping") + "</span></div>";
+    var lab, sub, base = c.sold ? Selling.amount(c.sold_price) : ref;
+    if (c.sold) { lab = "Sold for"; sub = c.sold_date ? "On " + savedDate(c.sold_date) : ""; }
+    else { lab = "Saved value"; sub = ref != null ? basisText(c, ms) : "No value yet. Check Product Research."; }
+    var profit = cost != null && base != null ? base - cost : null;
+    var profitNote = cost == null ? "Needs your cost" : base == null ? (c.sold ? "Needs sale price" : "Needs saved value") : "Before fees & shipping";
+    var t1 = '<div class="stat-tile"><span class="st-k">You paid</span>' + (cost != null ? '<span class="st-v">' + exhibitMoney(cost) + "</span>" + (base > 0 ? Charts.meter(Math.min(cost, base), base, { label: "Cost as a share of value" }) + '<span class="st-n">' + Math.round(cost / base * 100) + "% of value</span>" : "") : '<button class="mhadd" id="mhAddCost" type="button">+ Add</button><span class="st-n">Unlocks profit</span>') + "</div>";
+    var t2 = '<div class="stat-tile"><span class="st-k">' + "Gross profit" + '</span><span class="st-v ' + (profit == null ? "" : profit >= 0 ? "up" : "down") + '">' + (profit == null ? "—" : (profit >= 0 ? "+" : "−") + money(Math.abs(profit))) + '</span><span class="st-n">' + profitNote + "</span></div>";
     var ev = Selling.soldEvidence(c);
     var t3 = ask != null
-      ? '<div class="stat-tile"><span class="st-k">Your eBay ask</span><span class="st-v">' + money0(ask) + "</span>" + (ref ? Charts.meter(Math.min(ref, ask), Math.max(ref, ask), { label: "Saved value versus your ask" }) + '<span class="st-n">' + (ask >= ref ? "+" : "−") + Math.abs(Math.round((ask - ref) / ref * 100)) + "% vs value</span>" : "") + "</div>"
+      ? '<div class="stat-tile"><span class="st-k">Your eBay ask</span><span class="st-v">' + exhibitMoney(ask) + "</span>" + (ref > 0 ? Charts.meter(Math.min(ref, ask), Math.max(ref, ask), { label: "Saved value versus your ask" }) + '<span class="st-n">' + (ask >= ref ? "+" : "−") + Math.abs(Math.round((ask - ref) / ref * 100)) + "% vs value</span>" : "") + "</div>"
       : '<div class="stat-tile"><span class="st-k">Sales, 90 days</span><span class="st-v">' + ev.count + '</span><span class="st-n">' + (ev.newest ? "Latest " + esc(savedDate(ev.newest)) : "None recorded") + "</span></div>";
-    return '<div class="value-block"><p class="vb-label">' + lab + '</p><p class="vb-value"><span class="foil-text">' + big + "</span>" + changeChip(c) + '</p><p class="vb-sub">' + esc(sub) + '</p><div class="stat-tiles">' + t1 + t2 + t3 + "</div>" + (c.cost_local ? '<p class="vb-sub">Cost saved on this phone.</p>' : "") + (profit != null ? '<p class="vb-sub">Profit is before eBay fees and shipping.</p>' : "") + "</div>";
+    return '<div class="value-block"><p class="vb-label">' + lab + '</p><p class="vb-value"><span class="foil-text">' + exhibitMoney(base) + "</span>" + changeChip(c) + '</p><p class="vb-sub">' + esc(sub) + '</p><div class="stat-tiles">' + t1 + t2 + t3 + "</div>" + (c.cost_local ? '<p class="vb-sub">Cost saved on this phone.</p>' : "") + (profit != null ? '<p class="vb-sub">Profit is before eBay fees and shipping.</p>' : "") + "</div>";
   }
   function historyMeta(pts) {
     var first = pts[0].v, last = pts[pts.length - 1].v, corr = null;
@@ -2370,7 +2456,7 @@
 
   // ---------- shell ----------
   function coinSvg() {
-    return '<svg class="coin" viewBox="0 0 35 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10 28 2 7l10-4m2 23L10 3l9-1"/><rect x="17" y="5" width="15" height="24" rx="2" fill="currentColor"/><path d="M21 16h7m-3.5-4v8" stroke="var(--ink-1)"/></svg>';
+    return '<svg class="coin" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs><linearGradient id="cvCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c2"/><stop offset=".38" stop-color="#e2b858"/><stop offset=".62" stop-color="#9c7020"/><stop offset="1" stop-color="#f0cf78"/></linearGradient></defs><circle cx="20" cy="20" r="19" fill="url(#cvCoin)"/><circle cx="20" cy="20" r="15.6" fill="none" stroke="#5a3f0c" stroke-opacity=".6"/><text x="20" y="25.6" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="900" font-size="15.5" fill="#3a2805">CV</text></svg>';
   }
   function shell() {
     document.body.innerHTML = "";
@@ -2440,6 +2526,10 @@
     pinTicker();
     measureNav();
     var position=restore?Number(journey.positions[viewKey()])||0:0;
+    // In split layouts the collection scrolls inside its own pane. Changing
+    // the period in a detail sheet rebuilds that pane when the sheet closes.
+    var gallery=restore&&v.querySelector('.cv-gallery');
+    if(gallery)gallery.scrollTop=Number(journey.positions.gallery)||0;
     window.scrollTo(0,position);
     requestAnimationFrame(function(){window.scrollTo(0,position);restoringView=false;});
     hydrate(v);
@@ -2447,14 +2537,14 @@
   }
 
   // ---------- theme ----------
-  // Default to light for new installations, respecting any saved choice.
+  // Default to vault black for new installations, respecting any saved choice.
   var THEME_KEY = "cv-theme-v64";
   function currentTheme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
   function syncThemeIcon() {
     var dark = currentTheme() === "dark", b = document.getElementById("themebtn");
     if (b) { b.innerHTML = icon(dark ? "sun" : "moon"); b.setAttribute("aria-label", dark ? "Switch to the light theme" : "Switch to the dark theme"); }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#121217" : "#ffffff");
+    if (meta) meta.setAttribute("content", dark ? "#050404" : "#f4eee1");
   }
   function toggleTheme() {
     var next = currentTheme() === "dark" ? "light" : "dark";
@@ -3947,6 +4037,18 @@
     
     if(!initialHash) journey.positions.today=0;
     if(typeof journey.q==='string')state.q=journey.q;
+    if(state.q && journey.player===state.q){
+      caseFilter.player=journey.player;
+      var filters=journey.playerFilters;
+      if(filters&&filters.player===state.q){
+        ["view","team","year","set","grade"].forEach(function(k){
+          if(typeof filters[k]==="string")caseFilter[k]=filters[k];
+        });
+      }
+      caseSelect(journey.playerSKU);
+      exhibitSelection=journey.originSKU||'';
+      exhibitMode='player';
+    }
     if(['offers','plan','lots','listings','drafts'].indexOf(journey.sellMode)>=0)state.sellMode=journey.sellMode;
     if(typeof journey.planFilter==='string')state.planFilter=journey.planFilter;
     state.sellSearch=typeof journey.sellSearch==='string'?journey.sellSearch:'';
@@ -3975,8 +4077,8 @@
   }
 
   // Always set the theme explicitly, so a host page that pre-sets data-theme
-  // cannot override the owner’s choice. Light unless they picked dark.
-  (function () { var t = ""; try { t = localStorage.getItem(THEME_KEY) || ""; } catch (e) {} document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light"); })();
+  // cannot override the owner’s choice. Dark unless they picked ivory.
+  (function () { var t = ""; try { t = localStorage.getItem(THEME_KEY) || ""; } catch (e) {} document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark"); })();
 
   if (window.__CARD_DATA__) {
     boot(window.__CARD_DATA__);

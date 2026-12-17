@@ -1,9 +1,9 @@
 /* Card Vault service worker. Keep the shell and local type in a versioned
    cache, and refresh the app document, public catalog and card photos online.
    Never intercept unrelated apps, external sources or owner submissions. */
-var CACHE = "card-vault-v77";
-var SHELL = ["./", "./index.html", "./vault.css?v=77", "./selling.js?v=77", "./charts.js?v=77",
-             "./buying.js?v=77", "./movement.js?v=77", "./app.js?v=77", "./manifest.webmanifest?v=77", "./icon.svg?v=77",
+var CACHE = "card-vault-v78";
+var SHELL = ["./", "./index.html", "./vault.css?v=78", "./selling.js?v=78", "./charts.js?v=78",
+             "./buying.js?v=78", "./movement.js?v=78", "./app.js?v=78", "./manifest.webmanifest?v=78", "./icon.svg?v=78",
              "./type/BarlowCondensed_700Bold.woff", "./type/DMSans_400Regular.woff", "./type/DMSans_700Bold.woff",
              "./type/Fraunces_400Regular.woff", "./type/Fraunces_700Bold.woff"];
 

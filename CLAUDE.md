@@ -2,6 +2,30 @@
 
 Guidance for Claude Code when working in this project. Keep this file current.
 
+## Card Vault v78 draft · December 16, 2026 (ChatGPT)
+The draft restores the v76 CV coin and black and gold finish across the newer
+screens. Fresh installs use dark mode. A saved light preference keeps the ivory
+palette. Keep the local fonts and the v78 offline shell.
+
+The Clubhouse mode now functions as a player profile instead of only restyling
+one slab. It totals the exact held records for the selected player, keeps an
+unknown aggregate unavailable when none are valued, shows held/listed/valued
+coverage, and opens Inventory with that exact player search in one tap.
+- Display only. No inventory, price, movement, protection, transaction, research,
+  publisher, schedule or private record changes.
+- The selected slab, original scan, Inspect, saved value, Compare and Display
+  case mode stay intact. The profile and Inventory use one exact held-card
+  filter. Shared cards belong to the full recorded player label only. Editing
+  the search switches to ordinary keyword matching and can find shared cards.
+  Keep cents in both inventory layouts, ask tooltips and detail. Zero is a
+  recorded amount and missing prices stay unavailable. Use gold and bronze in
+  Results and copper for losses. Preserve the original team colors. The player
+  shortcut returns to the original scan. The tracked catalog release marker
+  matches the shell to avoid suggesting an older update.
+- Validate exact-player grouping, unknown totals, compact/Book/stack/desktop,
+  both themes, search/selection/scroll/Back, offline cache and release checks.
+- Draft only. Claude must review the exact revision before Jack can authorize a release.
+
 ## Card Vault v77 · December 16, 2026 (ChatGPT)
 The owner approved combining the Exhibit display case, Exchange analytics and
 Clubhouse player view for release. This supersedes the v76 visual notes below.
