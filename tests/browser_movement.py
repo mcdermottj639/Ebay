@@ -197,8 +197,10 @@ try:
                    (744, 900, 'dark', 'book', 'book'),
                    (744, 900, 'light', 'stack', 'stack'),
                    (744, 900, 'dark', 'stack', 'stack'),
-                   (1280, 900, 'dark', 'auto', 'desktop'),
-                   (1280, 900, 'light', 'auto', 'desktop')]
+                   (744, 900, 'light', 'auto', 'full'),
+                   (951, 676, 'dark', 'auto', 'full'),
+                   (1280, 900, 'dark', 'auto', 'full'),
+                   (1280, 900, 'light', 'auto', 'full')]
         for width, height, theme, duo, split in layouts:
             page = browser.new_page(viewport={'width': width, 'height': height})
             errors = []
@@ -240,7 +242,7 @@ try:
                   f'{width}/{theme}/{duo}: Inventory keeps exact profile value')
             check(page.locator('.updbar').count() == 0,
                   f'{width}/{theme}/{duo}: current app does not offer an older catalog version')
-            if split in ('book', 'desktop', 'stack'):
+            if split in ('book', 'stack'):
                 check(page.locator('.cv-gallery').is_visible() and page.locator('.cv-case-inspector').is_visible(),
                       f'{width}/{theme}/{duo}: both collection panes function')
             selected = page.locator('.cv-gallery [data-sku="CARD-0019"]')
@@ -251,6 +253,25 @@ try:
                   f'{width}/{theme}/{duo}: selected record opens')
             check(page.locator('#modal .vb-value .foil-text').inner_text() == '$117.50',
                   f'{width}/{theme}/{duo}: card detail agrees with player and inventory')
+            if split == 'full':
+                check(not page.locator('.cv-case-inspector').is_visible(), 'Full opens one gallery')
+                check(page.locator('#modal .cv-case-photo').bounding_box()['x'] <
+                      page.locator('#modal .card-movement').bounding_box()['x'], 'Full pairs scan with history')
+                before_trial = page.evaluate("localStorage.getItem('cv-selling-v1')")
+                amount = page.locator('#modal .cv-amount')
+                amount.fill('24.50')
+                check('$24.50' in page.locator('.cv-trial-ledger').inner_text(), 'Trial retains cents')
+                for layout in ['book', 'stack', 'full']:
+                    page.locator(f'#modal [data-cv-layout="{layout}"]').click()
+                    check(page.locator('html').get_attribute('data-split') == layout and
+                          amount.input_value() == '24.50' and page.url.endswith('#sku=CARD-0019'),
+                          f'{layout} keeps the trial and exact card')
+                    check(page.locator('#modal').evaluate('m => m.scrollWidth <= m.clientWidth + 1'),
+                          f'{layout} card stays in bounds at {width}')
+                page.locator('.cv-reset').click()
+                check(amount.input_value() == '117.50', 'Trial resets to saved value')
+                check(page.evaluate("localStorage.getItem('cv-selling-v1')") == before_trial,
+                      'Calculator never touches the saved plan')
             page.go_back(wait_until='networkidle')
             page.locator('.modal-wrap.open').wait_for(state='hidden')
             page.wait_for_function('(y) => Math.abs(window.scrollY - y) <= 1', arg=before_scroll)
