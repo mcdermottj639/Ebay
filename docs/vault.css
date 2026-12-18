@@ -2186,3 +2186,8 @@ main{max-width:1420px;padding:16px max(15px,env(safe-area-inset-left)) calc(var(
 .ask-gap-bar { margin-bottom: 12px; }
 .ask-gap-bar .section-note { margin: 0 0 6px; }
 .ask-gap-bar .chip-row { margin: 0; padding: 2px 0 4px; }
+/* Lab: offer evidence on the "20%+ off" view. Text carries the meaning; the edge colour only groups. */
+.ask-gap-bar .ask-evidence-sum { margin: 0 0 8px; }
+.listing-card .ask-evidence { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--hair-2); border-radius: 6px; background: color-mix(in srgb, currentColor 6%, transparent); overflow-wrap: anywhere; }
+.listing-card .ask-evidence.met, .listing-card .ask-evidence.live { border-left-color: var(--gold-500); }
+.listing-card .ask-evidence.below, .listing-card .ask-evidence.none { border-left-color: var(--warn); }

@@ -1624,6 +1624,25 @@
     row.querySelector("[data-details]").onclick = function () { openModal(c); };
     return row;
   }
+  // Lab: offer evidence on high asks. Facts from the owner's eBay offer emails
+  // against the saved value. Display only; nothing here answers an offer.
+  function dayWord(n) { return n + (n === 1 ? " day" : " days"); }
+  function askEvidenceSummary(p) {
+    var parts = [];
+    if (p.met) parts.push(p.met + " drew an offer at or above the saved value");
+    if (p.below) parts.push(p.below + " drew offers only below it");
+    if (p.none) parts.push(p.none + " drew no offer");
+    if (p.unpriced) parts.push(p.unpriced + " drew an offer with no saved value to compare");
+    if (p.live) parts.push(p.live + (p.live === 1 ? " has" : " have") + " a live offer now");
+    return "Of these " + p.flagged + ": " + parts.join(", ") + "." + (p.live ? "" : " No offer is live now.") + (p.longestQuiet === null ? "" : " Longest without an offer: " + dayWord(p.longestQuiet) + ".") + " Offers are not sales.";
+  }
+  function askEvidenceLine(ev) {
+    var quiet = ev.quietDays === null ? "" : " No offer for " + dayWord(ev.quietDays) + ".";
+    if (ev.kind === "live") return "<b>Offer live now</b> " + displayPrice(ev.live.amount) + (ev.reference > 0 ? " is " + Math.round(ev.live.amount / ev.reference * 100) + "% of the saved value." : ".");
+    if (ev.kind === "none") return "<b>No offer by email</b>" + (ev.age === null ? " yet." : " in " + dayWord(ev.age) + " listed.");
+    if (ev.kind === "offer") return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> has no saved value to compare." + quiet;
+    return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> was " + Math.round(ev.vsValue * 100) + "% of today’s saved value" + (ev.vsAsk === null ? "" : " and " + Math.round(ev.vsAsk * 100) + "% of your ask") + "." + quiet;
+  }
   function listingCard(c) {
     var o = c.owner_listing || {}, age = Selling.listingAge(c), ask = Selling.amount(o.asking_price), ref = Selling.reference(c);
     var prem = ask != null && ref ? (ask - ref) / ref : null;
@@ -1917,7 +1936,13 @@
         askBar.appendChild(askChips);
         wrap.appendChild(askBar);
       }
-      (lf === "gap" ? flags.flagged : listed).forEach(function (c) { grid.appendChild(listingCard(c)); });
+      var proof = flags.flagged.length ? Selling.askEvidence(listed) : null;
+      if (proof) askBar.insertBefore(el('<p class="section-note ask-evidence-sum">' + esc(askEvidenceSummary(proof)) + "</p>"), askChips);
+      (lf === "gap" ? proof.rows.map(function (r) { return r.card; }) : listed).forEach(function (c) {
+        var card = listingCard(c), ev = lf === "gap" ? Selling.offerEvidence(c) : null, line = ev ? askEvidenceLine(ev) : "";
+        if (line) { var at = card.querySelector(":scope > .section-note"); card.insertBefore(el('<p class="section-note ask-evidence ' + ev.kind + '">' + line + "</p>"), at || card.lastElementChild); }
+        grid.appendChild(card);
+      });
       wrap.appendChild(listed.length ? grid : emptyPanel("No recorded listings", "Your confirmed eBay listings will appear here."));
       return wrap;
     }

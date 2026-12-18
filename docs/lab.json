@@ -6,6 +6,7 @@
    "graded": 0,
    "hold_wins": 0,
    "sell_wins": 0,
+   "same": 0,
    "shown": false,
    "label": "not shown yet (0)"
   },
@@ -13,6 +14,7 @@
    "graded": 0,
    "hold_wins": 0,
    "sell_wins": 0,
+   "same": 0,
    "shown": false,
    "label": "not shown yet (0)"
   }
@@ -53,5 +55,43 @@
     "side": "above"
    }
   ]
+ },
+ "backtest": {
+  "30": {
+   "horizon": 30,
+   "windows": 84,
+   "cards": 38,
+   "hold": 7,
+   "sell": 12,
+   "same": 65,
+   "skipped": {
+    "repriced": 19,
+    "no_end_value": 68,
+    "sold": 5
+   },
+   "from": "2026-09-09",
+   "to": "2026-12-12",
+   "shown": true,
+   "median_change": 0.0,
+   "label": "hold ahead 7, sell ahead 12, no change 65",
+   "hold_share_of_moved": 0.368
+  },
+  "90": {
+   "horizon": 90,
+   "windows": 16,
+   "cards": 16,
+   "hold": 4,
+   "sell": 5,
+   "same": 7,
+   "skipped": {
+    "repriced": 18,
+    "no_end_value": 0,
+    "sold": 1
+   },
+   "from": "2026-07-15",
+   "to": "2026-10-10",
+   "shown": false,
+   "label": "not shown yet (16)"
+  }
  }
 }

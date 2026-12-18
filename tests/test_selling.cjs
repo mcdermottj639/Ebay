@@ -214,3 +214,37 @@ test('askFlags counts listings whose ask is 20%+ from saved value, widest first'
   const live = S.askFlags(data.cards);
   assert.ok(live.flagged.length <= live.priced);
 });
+test('offerEvidence and askEvidence compare email offers with the saved value', () => {
+  const ev = (at, price) => ({type: 'offer_received', occurred_at: at, price});
+  const L = (sku, v, a, events, extra) => ({...base, sku, asking_price: v, listed: 'yes', owner_listing: {status: 'listed', asking_price: a, events: [{type: 'listed', occurred_at: '2026-11-01T10:00:00-04:00'}].concat(events || [])}, ...extra});
+  const now = '2026-12-01';
+  const met = L('MET', '100', 150, [ev('2026-11-05T10:00:00-05:00', 90), ev('2026-11-10T10:00:00-05:00', 110)]);
+  const below = L('BELOW', '100', 140, [ev('2026-11-20T10:00:00-05:00', 80)]);
+  const none = L('NONE', '100', 130);
+  const live = L('LIVE', '100', 160, [ev('2026-11-30T20:00:00-05:00', 95)]);
+  const fair = L('FAIR', '100', 105, [ev('2026-11-10T10:00:00-05:00', 99)]);
+  const e = S.offerEvidence(met, now);
+  assert.equal(e.kind, 'met'); assert.equal(e.best.amount, 110); assert.equal(e.vsValue, 1.1); assert.equal(e.count, 2);
+  assert.equal(e.quietDays, 21); assert.equal(e.age, 30); assert.ok(Math.abs(e.vsAsk - 110 / 150) < 1e-9);
+  assert.equal(S.offerEvidence(below, now).kind, 'below');
+  const n = S.offerEvidence(none, now); assert.equal(n.kind, 'none'); assert.equal(n.best, null); assert.equal(n.quietDays, 30);
+  assert.equal(S.offerEvidence(live, Date.parse('2026-12-01T09:00:00-05:00')).kind, 'live');
+  // an offer exactly at the saved value counts as met; no saved value stays uncompared
+  assert.equal(S.offerEvidence(L('EQ', '100', 150, [ev('2026-11-10T10:00:00-05:00', 100)]), now).kind, 'met');
+  const blank = S.offerEvidence(L('BLANK', '', 150, [ev('2026-11-10T10:00:00-05:00', 100)]), now);
+  assert.equal(blank.kind, 'offer'); assert.equal(blank.vsValue, null);
+  // sold and unlisted cards carry no evidence
+  assert.equal(S.offerEvidence({...met, sold: true}, now), null);
+  assert.equal(S.offerEvidence({...base, sku: 'U', asking_price: '100'}, now), null);
+  const p = S.askEvidence([fair, live, met, none, below, {...met, sku: 'SOLD', sold: true}], Date.parse('2026-12-01T09:00:00-05:00'));
+  assert.equal(p.flagged, 4); assert.equal(p.met, 1); assert.equal(p.below, 1); assert.equal(p.none, 1); assert.equal(p.live, 1);
+  assert.equal(p.longestQuiet, 30);
+  // no live offer first, longest quiet first; the live offer goes last
+  assert.deepEqual(p.rows.map(r => r.card.sku), ['NONE', 'MET', 'BELOW', 'LIVE']);
+  // never mutates the cards and agrees with askFlags on real data
+  const data = require('../docs/data.json'), before = JSON.stringify(data.cards);
+  const real = S.askEvidence(data.cards);
+  assert.equal(real.flagged, S.askFlags(data.cards).flagged.length);
+  assert.equal(real.met + real.below + real.none + real.live + real.unpriced, real.flagged);
+  assert.equal(JSON.stringify(data.cards), before);
+});

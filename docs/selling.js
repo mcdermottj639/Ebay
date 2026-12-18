@@ -105,6 +105,31 @@
     var rows = emailOffers(c, now);
     return rows.length ? rows.slice().sort(function (a, b) { return b.amount - a.amount || b.at - a.at; })[0] : null;
   }
+  // Lab: what the owner's email offers say about a listing's ask. Facts only
+  // (amounts, timing, share of the saved value); an offer is never a sale.
+  function offerEvidence(c, now) {
+    if (!listed(c)) return null;
+    var rows = emailOffers(c, now), best = bestOffer(c, now), live = liveOffer(c, now), ref = reference(c), ask = amount((c.owner_listing || {}).asking_price);
+    var dnow = typeof now === "number" && Number.isFinite(now) ? new Date(now).toISOString() : now, age = listingAge(c, dnow);
+    var quiet = rows.length ? daysSince(rows[0].receivedAt, dnow) : age;
+    var vsValue = best && ref > 0 ? best.amount / ref : null;
+    return {kind: live ? "live" : !best ? "none" : vsValue === null ? "offer" : vsValue >= 1 ? "met" : "below",
+      gap: askGap(c), ask: ask, reference: ref, age: age, count: rows.length, best: best, live: live,
+      vsValue: vsValue, vsAsk: best && ask > 0 ? best.amount / ask : null, quietDays: quiet};
+  }
+  // Flagged asks (20%+ from saved value by default) with their offer evidence.
+  // Order: no live offer first, then longest without an offer, then widest gap.
+  function askEvidence(cards, now, limit) {
+    var rows = askFlags(cards, limit).flagged.map(function (c) { return {card: c, ev: offerEvidence(c, now)}; });
+    rows.sort(function (a, b) {
+      var la = a.ev.kind === "live" ? 1 : 0, lb = b.ev.kind === "live" ? 1 : 0, qa = a.ev.quietDays === null ? -1 : a.ev.quietDays, qb = b.ev.quietDays === null ? -1 : b.ev.quietDays;
+      return la - lb || qb - qa || Math.abs(b.ev.gap) - Math.abs(a.ev.gap);
+    });
+    var n = function (k) { return rows.filter(function (r) { return r.ev.kind === k; }).length; };
+    var quiet = rows.filter(function (r) { return r.ev.kind !== "live" && r.ev.quietDays !== null; }).map(function (r) { return r.ev.quietDays; });
+    return {rows: rows, flagged: rows.length, met: n("met"), below: n("below"), none: n("none"), live: n("live"), unpriced: n("offer"),
+      longestQuiet: quiet.length ? Math.max.apply(null, quiet) : null};
+  }
   function round5(n) { return Math.round(n / 5) * 5; }
   // Starting rules, stated on the card: at or above the saved sold-based value
   // leans accept; below it leans counter at the midpoint to the ask (never under
@@ -327,5 +352,5 @@
     var sold=cards.filter(function(c) { return !held(c); }), known=sold.filter(function(c) { return cost(c) !== null; });
     return {held:cards.filter(held).length, listed:cards.filter(listed).length, sold:sold.length, revenue:round(sold.reduce(function(n,c) { return n + (amount(c.sold_price) || 0); },0)), gross:known.length === sold.length && sold.length ? round(known.reduce(function(n,c) { return n + (amount(c.sold_price) || 0) - cost(c); },0)) : null, knownSoldCosts:known.length, heldCostCount:cards.filter(function(c) { return held(c) && cost(c) !== null; }).length, knownCapital:round(cards.filter(held).reduce(function(n,c) { return n + (cost(c) || 0); },0)), net:sold.length && sold.every(function(c) { return typeof (c.owner_listing || {}).net_profit === "number" && Number.isFinite(c.owner_listing.net_profit); }) ? round(sold.reduce(function(n,c) { return n+c.owner_listing.net_profit; },0)) : null};
   }
-  return {amount:amount,round:round,held:held,listed:listed,reference:reference,cost:cost,today:today,formatDate:formatDate,daysSince:daysSince,protectedCard:protectedCard,batchEligible:batchEligible,groups:groups,soldEvidence:soldEvidence,soldRows:soldRows,listingAge:listingAge,askGap:askGap,askFlags:askFlags,planFor:planFor,premium:premium,emailOffers:emailOffers,liveOffer:liveOffer,bestOffer:bestOffer,builtPlan:builtPlan,lotQuote:lotQuote,normalizeOffer:normalizeOffer,offerDeadline:offerDeadline,offerQuote:offerQuote,parseOfferExchange:parseOfferExchange,exportOfferExchange:exportOfferExchange,lotTitle:lotTitle,lotDescription:lotDescription,results:results,saleBreakdown:saleBreakdown,moneySplit:moneySplit};
+  return {amount:amount,round:round,held:held,listed:listed,reference:reference,cost:cost,today:today,formatDate:formatDate,daysSince:daysSince,protectedCard:protectedCard,batchEligible:batchEligible,groups:groups,soldEvidence:soldEvidence,soldRows:soldRows,listingAge:listingAge,askGap:askGap,askFlags:askFlags,offerEvidence:offerEvidence,askEvidence:askEvidence,planFor:planFor,premium:premium,emailOffers:emailOffers,liveOffer:liveOffer,bestOffer:bestOffer,builtPlan:builtPlan,lotQuote:lotQuote,normalizeOffer:normalizeOffer,offerDeadline:offerDeadline,offerQuote:offerQuote,parseOfferExchange:parseOfferExchange,exportOfferExchange:exportOfferExchange,lotTitle:lotTitle,lotDescription:lotDescription,results:results,saleBreakdown:saleBreakdown,moneySplit:moneySplit};
 }));

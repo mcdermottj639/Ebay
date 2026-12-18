@@ -35,4 +35,35 @@ class T(unittest.TestCase):
         r = P.ask_flags(cards)
         self.assertEqual(r["listed"], 3)
         self.assertEqual([(f["sku"], f["side"], f["pct"]) for f in r["flagged"]], [("C", "below", -30.0), ("A", "above", 20.0)])
+    def test_record_counts_no_change_apart(self):
+        g = lambda h, s: {"g30": {"hold_wins": h > s, "hold_net": h, "sell_net": s}}
+        log = {"entries": [g(5, 4)] * 10 + [g(3, 4)] * 8 + [g(4, 4)] * 12}
+        r = P.record(log)["30"]
+        self.assertEqual((r["hold_wins"], r["sell_wins"], r["same"]), (10, 8, 12))
+        self.assertEqual(r["label"], "10 hold / 8 sell / 12 no change")
+    def test_backtest_windows(self):
+        import backtest as B
+        H = lambda sku, d, p, k="market": {"sku": sku, "date": d, "price": str(p), "kind": k}
+        hist = [H("CARD-1", "2026-09-01", 100), H("CARD-1", "2026-09-28", 130), H("CARD-1", "2026-10-27", 130),
+                H("CARD-1", "2026-11-25", 90),
+                # a re-pricing inside the window is not market movement
+                H("CARD-2", "2026-09-01", 100), H("CARD-2", "2026-09-15", 20, "correction"), H("CARD-2", "2026-09-28", 20),
+                # no saved value near day 30, then history ends
+                H("CARD-3", "2026-09-01", 100), H("CARD-3", "2026-09-05", 300),
+                # sold before the window ended
+                H("CARD-4", "2026-09-01", 100), H("CARD-4", "2026-09-28", 500),
+                H("CARD-5", "2026-09-01", "bad"), H("CARD-5", "2026-09-28", 0)]
+        rows, skipped = B.windows(hist, {"CARD-4": "2026-09-20"}, POL, 30)
+        self.assertEqual([(r["sku"], r["from"], r["to"], r["result"]) for r in rows],
+                         [("CARD-1", "2026-09-01", "2026-09-28", "hold"), ("CARD-1", "2026-09-28", "2026-10-27", "same"),
+                          ("CARD-1", "2026-10-27", "2026-11-25", "sell")])
+        self.assertEqual(rows[0]["sell_net"], P.sell_net(100, "CARD-1", POL))
+        self.assertEqual(skipped, {"repriced": 1, "no_end_value": 0, "sold": 1})
+        s = B.summary(hist, {"CARD-4": "2026-09-20"}, POL, 30)
+        self.assertEqual((s["windows"], s["shown"], s["label"]), (3, False, "not shown yet (3)"))
+        self.assertNotIn("hold_share_of_moved", s)
+        many = [H(f"CARD-{i}", d, p) for i in range(10, 40) for d, p in (("2026-09-01", 100), ("2026-09-28", 110))]
+        s = B.summary(many, {}, POL, 30)
+        self.assertEqual((s["windows"], s["hold"], s["sell"], s["same"], s["shown"]), (30, 30, 0, 0, True))
+        self.assertEqual(s["label"], "hold ahead 30, sell ahead 0, no change 0")
 if __name__ == "__main__": unittest.main()

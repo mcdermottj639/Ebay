@@ -3,6 +3,7 @@ Usage: python3 lab/paper_log.py [YYYY-MM-DD]  (date defaults to today UTC)
 Writes lab/paper-log.json and docs/lab.json. Never touches data/ files."""
 import csv, json, sys, datetime as dt
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
 LOG = ROOT / "lab" / "paper-log.json"
 MIN_SHOWN = 30
@@ -55,9 +56,12 @@ def record(log):
     for n in (30, 90):
         g = [e[f"g{n}"] for e in log["entries"] if f"g{n}" in e]
         w = sum(x["hold_wins"] for x in g)
-        out[str(n)] = {"graded": len(g), "hold_wins": w, "sell_wins": len(g) - w,
+        # A grade whose value did not move is neither a hold win nor a sell win.
+        same = sum(1 for x in g if "hold_net" in x and x["hold_net"] == x.get("sell_net"))
+        out[str(n)] = {"graded": len(g), "hold_wins": w, "sell_wins": len(g) - w - same, "same": same,
                        "shown": len(g) >= MIN_SHOWN,
-                       "label": f"{w} hold / {len(g)-w} sell" if len(g) >= MIN_SHOWN else f"not shown yet ({len(g)})"}
+                       "label": (f"{w} hold / {len(g)-w-same} sell" + (f" / {same} no change" if same else ""))
+                                if len(g) >= MIN_SHOWN else f"not shown yet ({len(g)})"}
     return out
 
 ASK_GAP = 0.20
@@ -80,6 +84,12 @@ def ask_flags(cards):
     flagged.sort(key=lambda f: -abs(f["pct"]))
     return {"listed": listed, "flagged": flagged}
 
+def backtests(history, cards, policy):
+    """Read-only replay of saved-value history; separate from the paper grades."""
+    import backtest
+    sold = {c["sku"]: c.get("sold_date") for c in cards if c.get("sold") and c.get("sold_date")}
+    return {str(n): backtest.summary(history, sold, policy, n) for n in (30, 90)}
+
 def main(today=None):
     today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
     data = json.loads((ROOT / "docs" / "data.json").read_text())
@@ -91,7 +101,7 @@ def main(today=None):
     LOG.write_text(json.dumps(log, indent=1) + "\n")
     (ROOT / "docs" / "lab.json").write_text(json.dumps(
         {"as_of": today, "snapshots": len(log["entries"]), "record": record(log),
-         "asks": ask_flags(data["cards"])}, indent=1) + "\n")
+         "asks": ask_flags(data["cards"]), "backtest": backtests(history, data["cards"], policy)}, indent=1) + "\n")
     return added, log
 
 if __name__ == "__main__":
