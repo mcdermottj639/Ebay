@@ -498,7 +498,7 @@ try:
             listing.on('pageerror', lambda err: listing_errors.append(str(err)))
             listing.add_init_script('window.__CARD_DATA__=' + json.dumps(sell_sample) + ';')
             listing.goto(base + '#tab=sell', wait_until='networkidle')
-            listing.locator('.segmented button').filter(has_text='On eBay').click()
+            listing.locator('.cv-segments button').filter(has_text='On eBay').click()
             rows = listing.locator('.listing-card')
             check(rows.count() == 3,
                   f'{label} {width}x{height}: listing review keeps the exact three-card set')
@@ -524,7 +524,7 @@ try:
             overflow(listing, f'{label} {width}x{height}: light listing review fits')
             listing.get_by_role('button', name='Close card details', exact=True).click()
             listing.locator('.modal-wrap.open').wait_for(state='hidden')
-            check(listing.locator('.segmented button').filter(has_text='On eBay').get_attribute('aria-pressed') == 'true',
+            check(listing.locator('.cv-segments button').filter(has_text='On eBay').get_attribute('aria-pressed') == 'true',
                   f'{label} {width}x{height}: Back keeps the On eBay workflow')
             check(not listing_errors,
                   f'{label} {width}x{height}: listing review has no JavaScript errors: {listing_errors}')
