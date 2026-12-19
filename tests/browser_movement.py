@@ -259,6 +259,8 @@ try:
             page.add_init_script("localStorage.setItem('cv-theme-v64'," + json.dumps(theme) + ");" +
                                  "localStorage.setItem('cv-duo-layout'," + json.dumps(duo) + ");")
             page.goto(base + '#tab=today', wait_until='networkidle')
+            check(page.evaluate('history.scrollRestoration') == 'manual',
+                  f'{width}/{theme}/{duo}: app owns Back scroll restoration')
             check(page.locator('html').get_attribute('data-split') == split,
                   f'{width}/{theme}/{duo}: {split} layout active')
             page.get_by_role('button', name='Select CJ Stroud CARD-0019', exact=True).click()

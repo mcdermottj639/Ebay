@@ -14,6 +14,9 @@
 
   // Remember navigation only; cards, costs and decisions keep their existing stores.
   var journey={positions:{}}, restoringView=false, dialogClosing=false;
+  // This app restores each pane deliberately. Native history restoration can
+  // run after popstate and overwrite the captured collection position.
+  if ("scrollRestoration" in history) history.scrollRestoration="manual";
   try { var j=JSON.parse(sessionStorage.getItem('cv-journey-v1')||'{}'); if(j&&typeof j==='object')journey=j; } catch(e){}
   if(!journey.positions||typeof journey.positions!=='object')journey.positions={};
   function viewKey(){return state.tab+(state.tab==='radar'?':'+state.buyMode:state.tab==='sell'?':'+state.sellMode:'');}
