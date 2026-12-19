@@ -105,6 +105,19 @@
     var rows = emailOffers(c, now);
     return rows.length ? rows.slice().sort(function (a, b) { return b.amount - a.amount || b.at - a.at; })[0] : null;
   }
+  // Lab: the ask on record when an offer arrived (newest priced listing or ask
+  // event at or before that time). Null when no ask was recorded by then.
+  function askAt(c, at) {
+    var t = typeof at === "number" ? at : instant(at), best = null;
+    if (t === null || !Number.isFinite(t)) return null;
+    ((c.owner_listing || {}).events || []).forEach(function (e) {
+      if (!e || ["listed", "ask_stated", "ask_observed", "listing_seen"].indexOf(e.type) < 0) return;
+      var p = amount(e.price), et = instant(e.occurred_at);
+      if (!(p > 0) || et === null || et > t) return;
+      if (!best || et >= best.at) best = {amount: p, at: et};
+    });
+    return best ? best.amount : null;
+  }
   // Lab: what the owner's email offers say about a listing's ask. Facts only
   // (amounts, timing, share of the saved value); an offer is never a sale.
   function offerEvidence(c, now) {
@@ -113,9 +126,11 @@
     var dnow = typeof now === "number" && Number.isFinite(now) ? new Date(now).toISOString() : now, age = listingAge(c, dnow);
     var quiet = rows.length ? daysSince(rows[0].receivedAt, dnow) : age;
     var vsValue = best && ref > 0 ? best.amount / ref : null;
+    var askThen = best ? askAt(c, best.at) : null;
     return {kind: live ? "live" : !best ? "none" : vsValue === null ? "offer" : vsValue >= 1 ? "met" : "below",
       gap: askGap(c), ask: ask, reference: ref, age: age, count: rows.length, best: best, live: live,
-      vsValue: vsValue, vsAsk: best && ask > 0 ? best.amount / ask : null, quietDays: quiet};
+      vsValue: vsValue, vsAsk: best && ask > 0 ? best.amount / ask : null, quietDays: quiet,
+      askThen: askThen, vsAskThen: askThen > 0 ? best.amount / askThen : null, askMoved: askThen !== null && ask > 0 && askThen !== ask};
   }
   // Flagged asks (20%+ from saved value by default) with their offer evidence.
   // Order: no live offer first, then longest without an offer, then widest gap.
@@ -352,5 +367,5 @@
     var sold=cards.filter(function(c) { return !held(c); }), known=sold.filter(function(c) { return cost(c) !== null; });
     return {held:cards.filter(held).length, listed:cards.filter(listed).length, sold:sold.length, revenue:round(sold.reduce(function(n,c) { return n + (amount(c.sold_price) || 0); },0)), gross:known.length === sold.length && sold.length ? round(known.reduce(function(n,c) { return n + (amount(c.sold_price) || 0) - cost(c); },0)) : null, knownSoldCosts:known.length, heldCostCount:cards.filter(function(c) { return held(c) && cost(c) !== null; }).length, knownCapital:round(cards.filter(held).reduce(function(n,c) { return n + (cost(c) || 0); },0)), net:sold.length && sold.every(function(c) { return typeof (c.owner_listing || {}).net_profit === "number" && Number.isFinite(c.owner_listing.net_profit); }) ? round(sold.reduce(function(n,c) { return n+c.owner_listing.net_profit; },0)) : null};
   }
-  return {amount:amount,round:round,held:held,listed:listed,reference:reference,cost:cost,today:today,formatDate:formatDate,daysSince:daysSince,protectedCard:protectedCard,batchEligible:batchEligible,groups:groups,soldEvidence:soldEvidence,soldRows:soldRows,listingAge:listingAge,askGap:askGap,askFlags:askFlags,offerEvidence:offerEvidence,askEvidence:askEvidence,planFor:planFor,premium:premium,emailOffers:emailOffers,liveOffer:liveOffer,bestOffer:bestOffer,builtPlan:builtPlan,lotQuote:lotQuote,normalizeOffer:normalizeOffer,offerDeadline:offerDeadline,offerQuote:offerQuote,parseOfferExchange:parseOfferExchange,exportOfferExchange:exportOfferExchange,lotTitle:lotTitle,lotDescription:lotDescription,results:results,saleBreakdown:saleBreakdown,moneySplit:moneySplit};
+  return {amount:amount,round:round,held:held,listed:listed,reference:reference,cost:cost,today:today,formatDate:formatDate,daysSince:daysSince,protectedCard:protectedCard,batchEligible:batchEligible,groups:groups,soldEvidence:soldEvidence,soldRows:soldRows,listingAge:listingAge,askGap:askGap,askFlags:askFlags,askAt:askAt,offerEvidence:offerEvidence,askEvidence:askEvidence,planFor:planFor,premium:premium,emailOffers:emailOffers,liveOffer:liveOffer,bestOffer:bestOffer,builtPlan:builtPlan,lotQuote:lotQuote,normalizeOffer:normalizeOffer,offerDeadline:offerDeadline,offerQuote:offerQuote,parseOfferExchange:parseOfferExchange,exportOfferExchange:exportOfferExchange,lotTitle:lotTitle,lotDescription:lotDescription,results:results,saleBreakdown:saleBreakdown,moneySplit:moneySplit};
 }));

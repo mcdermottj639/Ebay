@@ -66,4 +66,9 @@ class T(unittest.TestCase):
         s = B.summary(many, {}, POL, 30)
         self.assertEqual((s["windows"], s["hold"], s["sell"], s["same"], s["shown"]), (30, 30, 0, 0, True))
         self.assertEqual(s["label"], "hold ahead 30, sell ahead 0, no change 0")
+        self.assertEqual(s["by_basis"], {"unknown": {"windows": 30, "hold": 30, "sell": 0, "same": 0}})
+        mixed = [dict(H("CARD-50", d, p), basis=b) for d, p, b in (("2026-09-01", 100, "psa"), ("2026-09-28", 100, "est_sold"), ("2026-10-27", 80, "est_sold"))]
+        s = B.summary(mixed, {}, POL, 30)
+        self.assertEqual(s["by_basis"], {"est_sold": {"windows": 1, "hold": 0, "sell": 1, "same": 0}, "psa": {"windows": 1, "hold": 0, "sell": 0, "same": 1}})
+        self.assertEqual(sum(v["windows"] for v in s["by_basis"].values()), s["windows"])
 if __name__ == "__main__": unittest.main()

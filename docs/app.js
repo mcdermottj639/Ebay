@@ -1641,7 +1641,7 @@
     if (ev.kind === "live") return "<b>Offer live now</b> " + displayPrice(ev.live.amount) + (ev.reference > 0 ? " is " + Math.round(ev.live.amount / ev.reference * 100) + "% of the saved value." : ".");
     if (ev.kind === "none") return "<b>No offer by email</b>" + (ev.age === null ? " yet." : " in " + dayWord(ev.age) + " listed.");
     if (ev.kind === "offer") return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> has no saved value to compare." + quiet;
-    return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> was " + Math.round(ev.vsValue * 100) + "% of today’s saved value" + (ev.vsAsk === null ? "" : " and " + Math.round(ev.vsAsk * 100) + "% of your ask") + "." + quiet;
+    return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> was " + Math.round(ev.vsValue * 100) + "% of today’s saved value" + (ev.askMoved ? " and " + Math.round(ev.vsAskThen * 100) + "% of the " + displayPrice(ev.askThen) + " ask at the time (your ask is " + displayPrice(ev.ask) + " now)" : ev.vsAsk === null ? "" : " and " + Math.round(ev.vsAsk * 100) + "% of your ask") + "." + quiet;
   }
   function listingCard(c) {
     var o = c.owner_listing || {}, age = Selling.listingAge(c), ask = Selling.amount(o.asking_price), ref = Selling.reference(c);

@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-17",
+ "as_of": "2026-12-19",
  "snapshots": 37,
  "record": {
   "30": {
@@ -72,6 +72,32 @@
    "from": "2026-09-09",
    "to": "2026-12-12",
    "shown": true,
+   "by_basis": {
+    "asking": {
+     "windows": 16,
+     "hold": 0,
+     "sell": 1,
+     "same": 15
+    },
+    "est_sold": {
+     "windows": 45,
+     "hold": 7,
+     "sell": 11,
+     "same": 27
+    },
+    "psa": {
+     "windows": 21,
+     "hold": 0,
+     "sell": 0,
+     "same": 21
+    },
+    "sold": {
+     "windows": 2,
+     "hold": 0,
+     "sell": 0,
+     "same": 2
+    }
+   },
    "median_change": 0.0,
    "label": "hold ahead 7, sell ahead 12, no change 65",
    "hold_share_of_moved": 0.368
@@ -91,6 +117,14 @@
    "from": "2026-07-15",
    "to": "2026-10-10",
    "shown": false,
+   "by_basis": {
+    "asking": {
+     "windows": 16,
+     "hold": 4,
+     "sell": 5,
+     "same": 7
+    }
+   },
    "label": "not shown yet (16)"
   }
  }

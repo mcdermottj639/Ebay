@@ -248,3 +248,26 @@ test('offerEvidence and askEvidence compare email offers with the saved value', 
   assert.equal(real.met + real.below + real.none + real.live + real.unpriced, real.flagged);
   assert.equal(JSON.stringify(data.cards), before);
 });
+
+test('askAt and offerEvidence compare an offer with the ask on record when it arrived', () => {
+  const now = Date.parse('2026-12-17T12:00:00-05:00');
+  const A = (type, at, price) => ({type, occurred_at: at, price});
+  const card = {sku: 'TRAIL', listed: true, sold: false, asking_price: '185', owner_listing: {status: 'listed', asking_price: 240, events: [
+    A('listed', '2026-10-27T21:26:13-04:00', 450), A('ask_observed', '2026-10-31T20:22:45-04:00', 175),
+    A('offer_received', '2026-10-31T20:22:45-04:00', 100), A('offer_received', '2026-11-01T10:10:00-05:00', 160),
+    A('ask_observed', '2026-11-01T13:22:44-05:00', 240), A('ask_stated', '2026-11-02T09:00:00', 999), A('ask_observed', '2026-11-03T09:00:00-05:00', 0)]}};
+  assert.equal(S.askAt(card, '2026-10-28T00:00:00-04:00'), 450);
+  assert.equal(S.askAt(card, '2026-11-01T10:10:00-05:00'), 175);
+  assert.equal(S.askAt(card, Date.parse('2026-12-01T00:00:00-05:00')), 240);
+  assert.equal(S.askAt(card, '2026-10-01T00:00:00-04:00'), null);
+  assert.equal(S.askAt(card, 'bad'), null);
+  const e = S.offerEvidence(card, now);
+  assert.equal(e.best.amount, 160); assert.equal(e.askThen, 175); assert.equal(e.askMoved, true);
+  assert.ok(Math.abs(e.vsAskThen - 160 / 175) < 1e-9); assert.ok(Math.abs(e.vsAsk - 160 / 240) < 1e-9);
+  const steady = {...card, owner_listing: {status: 'listed', asking_price: 100, events: [A('ask_stated', '2026-11-04T08:00:00-05:00', 100), A('offer_received', '2026-11-28T08:00:00-05:00', 75)]}};
+  const s = S.offerEvidence(steady, now); assert.equal(s.askThen, 100); assert.equal(s.askMoved, false);
+  const early = {...card, owner_listing: {status: 'listed', asking_price: 75, events: [A('listed', '2026-11-03T08:00:00-05:00', null), A('offer_received', '2026-11-04T08:00:00-05:00', 60), A('ask_stated', '2026-11-04T12:00:00-05:00', 75)]}};
+  const y = S.offerEvidence(early, now); assert.equal(y.askThen, null); assert.equal(y.askMoved, false); assert.equal(y.vsAskThen, null);
+  const none = S.offerEvidence({...card, owner_listing: {status: 'listed', asking_price: 240, events: [A('listed', '2026-10-27T21:26:13-04:00', 450)]}}, now);
+  assert.equal(none.askThen, null); assert.equal(none.askMoved, false);
+});
