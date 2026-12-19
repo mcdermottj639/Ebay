@@ -518,9 +518,18 @@ try:
                 listing.screenshot(path=ARTIFACTS / f'sell-review-{width}x{height}-dark.png',
                                    full_page=True, animations='disabled')
             overflow(listing, f'{label} {width}x{height}: dark listing review fits')
+            listing.get_by_role('button', name='Close card details', exact=True).click()
+            listing.locator('.modal-wrap.open').wait_for(state='hidden')
             listing.locator('#themebtn').click()
             check(listing.locator('html').get_attribute('data-theme') == 'light',
-                  f'{label} {width}x{height}: listing review remains open in light theme')
+                  f'{label} {width}x{height}: Sell remains available in light theme')
+            rows.first.get_by_role('button', name='Card details', exact=True).click()
+            listing.locator('#modal .cv-card-next').click()
+            check(listing.locator('#modal .cv-card-count').inner_text() == '2 of 3',
+                  f'{label} {width}x{height}: listing review reopens at the exact set in light theme')
+            if width in (466, 960):
+                listing.screenshot(path=ARTIFACTS / f'sell-review-{width}x{height}-light.png',
+                                   full_page=True, animations='disabled')
             overflow(listing, f'{label} {width}x{height}: light listing review fits')
             listing.get_by_role('button', name='Close card details', exact=True).click()
             listing.locator('.modal-wrap.open').wait_for(state='hidden')
