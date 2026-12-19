@@ -7,6 +7,8 @@ import copy
 import functools
 import json
 import os
+import shutil
+import tempfile
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,11 +32,60 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 server = ThreadingHTTPServer(('127.0.0.1', 0),
                             functools.partial(QuietHandler, directory=str(ROOT / 'docs')))
+source = json.loads((ROOT / 'docs/data.json').read_text())
+template = copy.deepcopy(next(c for c in source['cards'] if not c['sold'] and not c['my_sales']))
+def synthetic_card(sku, player, value, cost, team, sport='Football', image=''):
+    card = copy.deepcopy(template)
+    card.update(sku=sku, player=player, asking_price=str(value), cost=str(cost),
+                year='2026', brand='Fixture', set='UI Lab', card_number=sku.split('-')[-1],
+                parallel='Synthetic', insert='', team=team, sport=sport, title=player+' synthetic test card',
+                line='2026 Fixture · UI Lab · '+sku, image=image, sold=False, sold_price='',
+                sold_date='', listed=False, owner_listing=None, my_sales=[], notes='',
+                est_price='', est_basis='', reviewed_price=False, price_basis='asking',
+                price_series=[{'d':'2026-11-01','p':float(value)-5,'b':'asking','applied':True},
+                              {'d':'2026-11-08','p':float(value),'b':'asking','applied':True}])
+    return card
+
+# The browser never serves the repository catalog. This compact fixture keeps
+# the real schema and the app's meaningful UI states without owner records.
+real = {k:copy.deepcopy(v) for k,v in source.items() if k not in ('cards','history','targets','radar')}
+real['generated'] = 'Synthetic UI fixture'
+real['history'] = []
+real['targets'] = []
+real['radar'] = {}
+real['cards'] = [
+    synthetic_card('CARD-0019','CJ Stroud',117.50,60,'Houston Texans',image='./img/CARD-0019.jpg'),
+    synthetic_card('CARD-0020','CJ Stroud',40,20,'Houston Texans'),
+    synthetic_card('CARD-0021','CJ Stroud',30,15,'Houston Texans'),
+    synthetic_card('CARD-0022','CJ Stroud',20,10,'Houston Texans'),
+    synthetic_card('CARD-0023','CJ Stroud',16.98,8,'Houston Texans'),
+]
+for index,(team,sport,value) in enumerate([
+        ('Philadelphia Eagles','Football',250),('Kansas City Chiefs','Football',210),
+        ('Buffalo Bills','Football',175),('Dallas Cowboys','Football',140),
+        ('San Francisco 49ers','Football',115),('New York Yankees','Baseball',90),
+        ('Los Angeles Dodgers','Baseball',72),('Boston Celtics','Basketball',55),
+        ('Los Angeles Lakers','Basketball',35)],1):
+    real['cards'].append(synthetic_card(f'UI-{index:02d}',f'Fixture Holder {index}',value,
+                                       max(5,value/2),team,sport))
+summary = copy.deepcopy(real.get('summary', {}))
+summary.update(total_cards=len(real['cards']), physical=len(real['cards']), merch=0,
+               sold=0, listed=0, total_value=sum(float(c['asking_price']) for c in real['cards']),
+               total_cost=sum(float(c['cost']) for c in real['cards']), revenue=0,
+               realized_profit=0, realized_gross=0)
+real['summary'] = summary
+fixture = copy.deepcopy(real)
+
+synthetic_root = Path(tempfile.mkdtemp(prefix='card-vault-ui-'))
+shutil.copytree(ROOT / 'docs', synthetic_root / 'docs',
+                ignore=shutil.ignore_patterns('data.json', 'img'))
+(synthetic_root / 'docs' / 'data.json').write_text(json.dumps(real), encoding='utf-8')
+(synthetic_root / 'docs' / 'img').mkdir(exist_ok=True)
+server.server_close()
+server = ThreadingHTTPServer(('127.0.0.1', 0),
+                            functools.partial(QuietHandler, directory=str(synthetic_root / 'docs')))
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}/'
-real = json.loads((ROOT / 'docs/data.json').read_text())
-fixture = copy.deepcopy(real)
-template = copy.deepcopy(next(c for c in real['cards'] if not c['sold'] and not c['my_sales']))
 fixture['cards'] = []
 for sku, player, value, overlay, history in [
         ('UI-UP', 'Fixture Riser', 120, '', True),
@@ -208,6 +259,8 @@ try:
             page.add_init_script("localStorage.setItem('cv-theme-v64'," + json.dumps(theme) + ");" +
                                  "localStorage.setItem('cv-duo-layout'," + json.dumps(duo) + ");")
             page.goto(base + '#tab=today', wait_until='networkidle')
+            check(page.evaluate('history.scrollRestoration') == 'manual',
+                  f'{width}/{theme}/{duo}: app owns Back scroll restoration')
             check(page.locator('html').get_attribute('data-split') == split,
                   f'{width}/{theme}/{duo}: {split} layout active')
             page.get_by_role('button', name='Select CJ Stroud CARD-0019', exact=True).click()
@@ -253,6 +306,22 @@ try:
                   f'{width}/{theme}/{duo}: selected record opens')
             check(page.locator('#modal .vb-value .foil-text').inner_text() == '$117.50',
                   f'{width}/{theme}/{duo}: card detail agrees with player and inventory')
+            rail = page.locator('#modal .cv-card-review')
+            check(rail.is_visible() and rail.locator('.cv-card-count').inner_text() == '1 of 5',
+                  f'{width}/{theme}/{duo}: filtered review position is visible')
+            check(rail.locator('.cv-card-prev').is_disabled(),
+                  f'{width}/{theme}/{duo}: first filtered card has no previous record')
+            rail.locator('.cv-card-next').click()
+            check(page.locator('#modal .detail-title').inner_text() != 'CJ Stroud' or
+                  page.locator('#modal .detail-line').inner_text() != '2023 Prizm · Disco · #339',
+                  f'{width}/{theme}/{duo}: next opens a different filtered record')
+            check(page.locator('#modal .cv-card-count').inner_text() == '2 of 5' and
+                  page.locator('#modal .cv-card-next').evaluate('button => button === document.activeElement'),
+                  f'{width}/{theme}/{duo}: next keeps one dialog and announces position')
+            page.locator('#modal .cv-card-prev').click()
+            check(page.locator('#modal .detail-title').inner_text() == 'CJ Stroud' and
+                  page.url.endswith('#sku=CARD-0019'),
+                  f'{width}/{theme}/{duo}: previous restores the exact card and route')
             if split == 'full':
                 check(not page.locator('.cv-case-inspector').is_visible(), 'Full opens one gallery')
                 check(page.locator('#modal .cv-case-photo').bounding_box()['x'] <
@@ -368,6 +437,108 @@ try:
         check(not errors, f'grouped route JavaScript errors: {errors}')
         page.close()
 
+        sell_sample = copy.deepcopy(sample)
+        for index, card in enumerate(sell_sample['cards'][:3]):
+            card['listed'] = True
+            card['owner_listing'] = {
+                'status': 'listed',
+                'asking_price': str(140 - index * 10),
+                'confirmed_at': '2026-12-18T12:00:00-05:00'
+            }
+        sell_sample['summary']['listed'] = 3
+
+        # Required lab sizes: the changed review interaction must remain usable
+        # on a compact phone, folded Duo, open Duo and desktop.
+        for width, height, label in [(320,690,'narrow'),(466,677,'folded'),
+                                     (960,676,'open'),(1280,800,'desktop')]:
+            page = browser.new_page(viewport={'width':width,'height':height}, service_workers='block')
+            errors = []
+            page.on('pageerror', lambda err: errors.append(str(err)))
+            page.add_init_script('window.__CARD_DATA__=' + json.dumps(sample) + ';')
+            page.goto(base + '#tab=collection', wait_until='networkidle')
+            cards = page.locator('.cv-gallery button[data-sku]')
+            cards.first.click()
+            check(page.locator('#modal .cv-card-review').is_visible(),
+                  f'{label} {width}x{height}: review controls are visible')
+            check(page.locator('#modal .cv-card-next').bounding_box()['y'] +
+                  page.locator('#modal .cv-card-next').bounding_box()['height'] <= height,
+                  f'{label} {width}x{height}: review controls clear the viewport edges')
+            page.locator('#modal .cv-card-next').click()
+            check(page.locator('#modal .cv-card-count').inner_text() == '2 of 4',
+                  f'{label} {width}x{height}: one tap advances within the filtered set')
+            page.keyboard.press('ArrowRight')
+            check(page.locator('#modal .cv-card-count').inner_text() == '3 of 4',
+                  f'{label} {width}x{height}: right arrow advances without leaving the dialog')
+            page.keyboard.press('ArrowLeft')
+            check(page.locator('#modal .cv-card-count').inner_text() == '2 of 4',
+                  f'{label} {width}x{height}: left arrow returns within the filtered set')
+            photo = page.locator('#modal .cv-case-photo')
+            box = photo.bounding_box()
+            photo.dispatch_event('pointerdown', {'pointerType':'touch','pointerId':7,
+                                                 'clientX':box['x']+box['width']*.75,
+                                                 'clientY':box['y']+box['height']*.5})
+            photo.dispatch_event('pointerup', {'pointerType':'touch','pointerId':7,
+                                               'clientX':box['x']+box['width']*.25,
+                                               'clientY':box['y']+box['height']*.5})
+            check(page.locator('#modal .cv-card-count').inner_text() == '3 of 4' and
+                  not page.locator('.cv-case-dialog[open]').count(),
+                  f'{label} {width}x{height}: swipe advances without opening photo zoom')
+            page.locator('#modal .cv-card-prev').click()
+            page.locator('#modal .cv-card-prev').click()
+            page.get_by_role('button', name='Close card details', exact=True).click()
+            page.locator('.modal-wrap.open').wait_for(state='hidden')
+            check(cards.first.get_attribute('aria-pressed') == 'true',
+                  f'{label} {width}x{height}: Back preserves the selected gallery record')
+            overflow(page, f'{label} {width}x{height}: gallery and review rail fit')
+            check(not errors, f'{label} {width}x{height}: no JavaScript errors: {errors}')
+            page.close()
+
+            listing = browser.new_page(viewport={'width':width,'height':height}, service_workers='block')
+            listing_errors = []
+            listing.on('pageerror', lambda err: listing_errors.append(str(err)))
+            listing.add_init_script('window.__CARD_DATA__=' + json.dumps(sell_sample) + ';')
+            listing.goto(base + '#tab=sell', wait_until='networkidle')
+            listing.locator('.cv-segments button').filter(has_text='On eBay').click()
+            rows = listing.locator('.listing-card')
+            check(rows.count() == 3,
+                  f'{label} {width}x{height}: listing review keeps the exact three-card set')
+            check('Your ask' in rows.first.locator('.listing-prices').inner_text() and
+                  'Saved value' in rows.first.locator('.listing-prices').inner_text() and
+                  rows.first.locator('.premium').is_visible(),
+                  f'{label} {width}x{height}: listing evidence stays visible before detail review')
+            rows.first.get_by_role('button', name='Card details', exact=True).click()
+            first_title = listing.locator('#modal .detail-title').inner_text()
+            check(listing.locator('#modal .cv-card-count').inner_text() == '1 of 3',
+                  f'{label} {width}x{height}: listing detail starts at the exact review position')
+            listing.locator('#modal .cv-card-next').click()
+            check(listing.locator('#modal .cv-card-count').inner_text() == '2 of 3' and
+                  listing.locator('#modal .detail-title').inner_text() != first_title,
+                  f'{label} {width}x{height}: listing review advances without returning to Sell')
+            if width in (466, 960):
+                listing.screenshot(path=ARTIFACTS / f'sell-review-{width}x{height}-dark.png',
+                                   full_page=True, animations='disabled')
+            overflow(listing, f'{label} {width}x{height}: dark listing review fits')
+            listing.get_by_role('button', name='Close card details', exact=True).click()
+            listing.locator('.modal-wrap.open').wait_for(state='hidden')
+            listing.locator('#themebtn').click()
+            check(listing.locator('html').get_attribute('data-theme') == 'light',
+                  f'{label} {width}x{height}: Sell remains available in light theme')
+            rows.first.get_by_role('button', name='Card details', exact=True).click()
+            listing.locator('#modal .cv-card-next').click()
+            check(listing.locator('#modal .cv-card-count').inner_text() == '2 of 3',
+                  f'{label} {width}x{height}: listing review reopens at the exact set in light theme')
+            if width in (466, 960):
+                listing.screenshot(path=ARTIFACTS / f'sell-review-{width}x{height}-light.png',
+                                   full_page=True, animations='disabled')
+            overflow(listing, f'{label} {width}x{height}: light listing review fits')
+            listing.get_by_role('button', name='Close card details', exact=True).click()
+            listing.locator('.modal-wrap.open').wait_for(state='hidden')
+            check(listing.locator('.cv-segments button').filter(has_text='On eBay').get_attribute('aria-pressed') == 'true',
+                  f'{label} {width}x{height}: Back keeps the On eBay workflow')
+            check(not listing_errors,
+                  f'{label} {width}x{height}: listing review has no JavaScript errors: {listing_errors}')
+            listing.close()
+
         check_card_values(browser, scan)
 
         # Deterministic behavior fixtures: known +20%, -20%, new/changed sources.
@@ -425,6 +596,7 @@ try:
         browser.close()
 finally:
     server.shutdown()
+    shutil.rmtree(synthetic_root, ignore_errors=True)
     (ARTIFACTS / 'checks.json').write_text(json.dumps(checks, indent=2))
 
 print(json.dumps({'passed': len(checks), 'screenshots': len(list(ARTIFACTS.glob('*.png')))}, indent=2))
