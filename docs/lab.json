@@ -1,9 +1,10 @@
 {
- "as_of": "2026-12-19",
+ "as_of": "2026-12-20",
  "snapshots": 37,
  "record": {
   "30": {
    "graded": 0,
+   "actual_sales": 0,
    "hold_wins": 0,
    "sell_wins": 0,
    "same": 0,
@@ -12,6 +13,7 @@
   },
   "90": {
    "graded": 0,
+   "actual_sales": 0,
    "hold_wins": 0,
    "sell_wins": 0,
    "same": 0,
@@ -127,5 +129,64 @@
    },
    "label": "not shown yet (16)"
   }
+ },
+ "sold_check": {
+  "sales": 7,
+  "compared": 5,
+  "no_value_before": 2,
+  "above": 2,
+  "close": 2,
+  "below": 1,
+  "sale_total": 2650.0,
+  "value_total": 1614.76,
+  "read_at": "2026-12-19T22:23:00-05:00",
+  "rows": [
+   {
+    "sku": "CARD-0032",
+    "player": "Brock Purdy",
+    "sold_date": "2026-12-07",
+    "sale": 2000.0,
+    "value": 900.0,
+    "pct": 122.2,
+    "side": "above"
+   },
+   {
+    "sku": "CARD-0036",
+    "player": "Justin Jefferson",
+    "sold_date": "2026-11-28",
+    "sale": 100.0,
+    "value": 100.0,
+    "pct": 0.0,
+    "side": "close",
+    "app_value": 80.0
+   },
+   {
+    "sku": "CARD-0026",
+    "player": "LeBron James / Victor Wembanyama",
+    "sold_date": "2026-11-01",
+    "sale": 225.0,
+    "value": 196.76,
+    "pct": 14.4,
+    "side": "above"
+   },
+   {
+    "sku": "MERCH-0002",
+    "player": "Baker Mayfield",
+    "sold_date": "2026-10-31",
+    "sale": 225.0,
+    "value": 250.0,
+    "pct": -10.0,
+    "side": "close"
+   },
+   {
+    "sku": "CARD-0021",
+    "player": "Tony Pollard",
+    "sold_date": "2026-10-27",
+    "sale": 100.0,
+    "value": 168.0,
+    "pct": -40.5,
+    "side": "below"
+   }
+  ]
  }
 }

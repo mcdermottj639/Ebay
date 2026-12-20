@@ -33,18 +33,24 @@ def snapshot(log, cards, today):
         added += 1
     return added
 
-def grade(log, history, policy, today):
+def grade(log, history, policy, today, sales=None):
+    """One grade per horizon, never redone. When the card actually sold on or before
+    the horizon day (and after the snapshot), the grade uses the real sale price."""
     t = dt.date.fromisoformat(today)
+    sales = sales or {}
     for e in log["entries"]:
         d0 = dt.date.fromisoformat(e["date"])
         for n in (30, 90):
             key = f"g{n}"
             if key in e or (t - d0).days < n: continue
             day = (d0 + dt.timedelta(days=n)).isoformat()
-            later = value_at_rows(history, e["sku"], day, e["value"])
+            sale = sales.get(e["sku"])
+            actual = bool(sale and e["date"] <= sale[0] <= day)
+            later = sale[1] if actual else value_at_rows(history, e["sku"], day, e["value"])
             now, then = sell_net(e["value"], e["sku"], policy), sell_net(later, e["sku"], policy)
             e[key] = {"later": later, "sell_net": now, "hold_net": then,
                       "hold_wins": then > now, "graded_on": today}
+            if actual: e[key].update({"actual_sale": True, "sold_date": sale[0]})
 
 def value_at_rows(rows, sku, day, fallback):
     sel = [r for r in rows if r["sku"] == sku and r["date"] <= day and r.get("kind") != "correction"]
@@ -58,7 +64,7 @@ def record(log):
         w = sum(x["hold_wins"] for x in g)
         # A grade whose value did not move is neither a hold win nor a sell win.
         same = sum(1 for x in g if "hold_net" in x and x["hold_net"] == x.get("sell_net"))
-        out[str(n)] = {"graded": len(g), "hold_wins": w, "sell_wins": len(g) - w - same, "same": same,
+        out[str(n)] = {"graded": len(g), "actual_sales": sum(1 for x in g if x.get("actual_sale")), "hold_wins": w, "sell_wins": len(g) - w - same, "same": same,
                        "shown": len(g) >= MIN_SHOWN,
                        "label": (f"{w} hold / {len(g)-w-same} sell" + (f" / {same} no change" if same else ""))
                                 if len(g) >= MIN_SHOWN else f"not shown yet ({len(g)})"}
@@ -95,13 +101,16 @@ def main(today=None):
     data = json.loads((ROOT / "docs" / "data.json").read_text())
     policy = data["radar"]["policy"]
     history = list(csv.DictReader(open(ROOT / "data" / "price_history.csv")))
+    import sold_check
+    fx = sold_check.load()
     log = load_log()
     added = snapshot(log, data["cards"], today)
-    grade(log, history, policy, today)
+    grade(log, history, policy, today, sold_check.sales_by_sku(fx))
     LOG.write_text(json.dumps(log, indent=1) + "\n")
     (ROOT / "docs" / "lab.json").write_text(json.dumps(
         {"as_of": today, "snapshots": len(log["entries"]), "record": record(log),
-         "asks": ask_flags(data["cards"]), "backtest": backtests(history, data["cards"], policy)}, indent=1) + "\n")
+         "asks": ask_flags(data["cards"]), "backtest": backtests(history, data["cards"], policy),
+         "sold_check": sold_check.summary(fx, {c["sku"]: c.get("player") or "" for c in data["cards"]}) if fx else None}, indent=1) + "\n")
     return added, log
 
 if __name__ == "__main__":

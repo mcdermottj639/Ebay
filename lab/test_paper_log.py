@@ -71,4 +71,49 @@ class T(unittest.TestCase):
         s = B.summary(mixed, {}, POL, 30)
         self.assertEqual(s["by_basis"], {"est_sold": {"windows": 1, "hold": 0, "sell": 1, "same": 0}, "psa": {"windows": 1, "hold": 0, "sell": 0, "same": 1}})
         self.assertEqual(sum(v["windows"] for v in s["by_basis"].values()), s["windows"])
+    def test_grade_uses_actual_sale_once(self):
+        import sold_check as S
+        fx = {"entries": [{"sku": "CARD-1", "sold_date": "2026-12-20", "sale_price": 150, "value_before": 100},
+                          {"sku": "CARD-2", "sold_date": "2026-11-01", "sale_price": 999, "value_before": 100},
+                          {"sku": "CARD-3", "sold_date": "2027-02-01", "sale_price": 40, "value_before": 100},
+                          {"sku": "CARD-4", "sold_date": "2026-12-05", "sale_price": "", "value_before": 100}]}
+        sales = S.sales_by_sku(fx)
+        self.assertNotIn("CARD-4", sales)
+        mk = lambda sku: {"sku": sku, "date": "2026-12-01", "value": 100.0, "ask": None}
+        log = {"entries": [mk("CARD-1"), mk("CARD-2"), mk("CARD-3")]}
+        hist = [{"sku": s, "date": "2026-12-28", "price": "90", "kind": "market"} for s in ("CARD-1", "CARD-2", "CARD-3")]
+        P.grade(log, hist, POL, "2026-12-31", sales)
+        a, b, c = (e["g30"] for e in log["entries"])
+        self.assertEqual((a["later"], a["actual_sale"], a["sold_date"], a["hold_wins"]), (150, True, "2026-12-20", True))
+        self.assertEqual(a["hold_net"], P.sell_net(150, "CARD-1", POL))
+        # a sale before the snapshot or after the horizon day is not this grade's outcome
+        self.assertEqual((b["later"], "actual_sale" in b), (90, False))
+        self.assertEqual((c["later"], "actual_sale" in c), (90, False))
+        before = repr(log)
+        P.grade(log, hist, POL, "2027-01-05", {"CARD-1": ("2026-12-20", 500)})
+        self.assertEqual(repr(log), before)
+        P.grade(log, hist, POL, "2027-03-05", sales)
+        self.assertEqual((log["entries"][2]["g90"]["later"], log["entries"][2]["g90"]["actual_sale"]), (40, True))
+        self.assertEqual(log["entries"][2]["g30"]["later"], 90)
+    def test_sold_check_summary(self):
+        import sold_check as S
+        fx = {"read_at": "x", "entries": [
+            {"sku": "A", "sold_date": "2026-10-01", "sale_price": 100, "value_before": 168},
+            {"sku": "B", "sold_date": "2026-10-02", "sale_price": 110, "value_before": 100, "app_value_before": 80},
+            {"sku": "C", "sold_date": "2026-10-03", "sale_price": 111, "value_before": 100, "app_value_before": 100},
+            {"sku": "D", "sold_date": "2026-10-04", "sale_price": 255, "value_before": "not available"},
+            {"sku": "E", "sold_date": "2026-10-05", "sale_price": None, "value_before": 5}]}
+        s = S.summary(fx, {"A": "Ann"})
+        self.assertEqual((s["sales"], s["compared"], s["no_value_before"]), (4, 3, 1))
+        self.assertEqual((s["above"], s["close"], s["below"]), (1, 1, 1))
+        self.assertEqual([(r["sku"], r["side"], r["pct"]) for r in s["rows"]], [("C", "above", 11.0), ("B", "close", 10.0), ("A", "below", -40.5)])
+        self.assertEqual((s["sale_total"], s["value_total"]), (321.0, 368.0))
+        self.assertEqual(s["rows"][1]["app_value"], 80); self.assertNotIn("app_value", s["rows"][0]); self.assertNotIn("app_value", s["rows"][2])
+        self.assertEqual(s["rows"][2]["player"], "Ann")
+        self.assertEqual(S.summary(None)["compared"], 0)
+        real = S.load()
+        if real:  # the saved fixture stays internally consistent
+            r = S.summary(real)
+            self.assertEqual(r["compared"] + r["no_value_before"], r["sales"])
+            self.assertEqual(len({e["sku"] + e["sold_date"] for e in real["entries"]}), len(real["entries"]))
 if __name__ == "__main__": unittest.main()

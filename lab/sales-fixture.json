@@ -1,0 +1,65 @@
+{
+ "source": "Task storage os/labscore-ebay-sales (read-only copy; written by the eBay bookkeeper)",
+ "source_version": 1,
+ "source_updated_at": "2026-12-14T01:19:01Z",
+ "read_at": "2026-12-19T22:23:00-05:00",
+ "note": "Actual owner sales. Sale price is gross (buyer paid); eBay fees are not recorded for any sale, so kept-after-fees stays unavailable. value_before is the saved value before the sale, or null when none was on record. app_value_before is what docs/data.json on main showed in the last commit before the sale date, checked by the lab on 2026-12-19; null means that commit is older than this checkout's history (before 2026-11-02), so it was not checked.",
+ "entries": [
+  {
+   "sku": "MERCH-0003",
+   "sold_date": "2026-09-09",
+   "sale_price": 255,
+   "value_before": null,
+   "value_source": "no price_history.csv row dated before the sale",
+   "app_value_before": null
+  },
+  {
+   "sku": "CARD-0033",
+   "sold_date": "2025-09-10",
+   "sale_price": 400,
+   "value_before": null,
+   "value_source": "no price_history.csv row dated before the sale (sale predates tracking)",
+   "app_value_before": null
+  },
+  {
+   "sku": "CARD-0021",
+   "sold_date": "2026-10-27",
+   "sale_price": 100,
+   "value_before": 168,
+   "value_source": "last price_history.csv value before the sale (2026-10-24)",
+   "app_value_before": null
+  },
+  {
+   "sku": "MERCH-0002",
+   "sold_date": "2026-10-31",
+   "sale_price": 225,
+   "value_before": 250,
+   "value_source": "last price_history.csv value before the sale (2026-10-24)",
+   "app_value_before": null
+  },
+  {
+   "sku": "CARD-0026",
+   "sold_date": "2026-11-01",
+   "sale_price": 225,
+   "value_before": 196.76,
+   "value_source": "last price_history.csv value before the sale (2026-10-31)",
+   "app_value_before": null
+  },
+  {
+   "sku": "CARD-0036",
+   "sold_date": "2026-11-28",
+   "sale_price": 100,
+   "value_before": 100,
+   "value_source": "last price_history.csv value before the sale (2026-11-21)",
+   "app_value_before": 80.0
+  },
+  {
+   "sku": "CARD-0032",
+   "sold_date": "2026-12-07",
+   "sale_price": 2000,
+   "value_before": 900,
+   "value_source": "saved value in docs/data.json on main just before the sale was booked; price_history.csv last row (2026-12-05) shows 617.97",
+   "app_value_before": 900.0
+  }
+ ]
+}
