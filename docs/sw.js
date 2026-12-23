@@ -53,7 +53,9 @@ function networkFirst(e, key, kind) {
 self.addEventListener("fetch", function (e) {
   var req = e.request, scope = self.registration.scope;
   if (req.method !== "GET" || !req.url.startsWith(scope) || req.headers.has("authorization") || req.headers.has("range")) return;
-  var url = new URL(req.url), local = req.url.slice(scope.length).split("?")[0];
+  // The app keeps "#tab=..." or "#sku=..." in its address. That part never reaches the
+  // server, so match without it. Otherwise a reload finds nothing saved while offline.
+  var href = req.url.split("#")[0], url = new URL(href), local = href.slice(scope.length).split("?")[0];
 
   // The timestamp changes on every refresh. Vary the actual network request
   // as before, but keep just one offline copy of the public catalog.
@@ -64,9 +66,9 @@ self.addEventListener("fetch", function (e) {
     return networkFirst(e, scope + "index.html", "document");
   }
   if (/^img\/[\w.-]+\.(?:jpe?g|png|webp|avif)$/i.test(local) && (!url.search || /^\?v=\d+$/.test(url.search))) {
-    return networkFirst(e, req.url, "image");
+    return networkFirst(e, href, "image");
   }
-  if (SHELL.indexOf("./" + req.url.slice(scope.length)) < 0) return;
+  if (SHELL.indexOf("./" + href.slice(scope.length)) < 0) return;
   e.respondWith(caches.open(CACHE).then(function (cache) { return cache.match(req); })
     .catch(function () {}).then(function (hit) { return hit || fetch(req); }));
 });

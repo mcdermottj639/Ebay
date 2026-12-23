@@ -32,7 +32,7 @@
   function beginDialog(){
     if(document.getElementById('modalWrap').classList.contains('open'))return;
     rememberView();
-    if(history.pushState)history.pushState({cvDialog:true},'',location.hash);
+    if(history.pushState&&!caseStep())history.pushState({cvDialog:true},'',location.hash);
   }
   function dismissDialog(){
     dialogClosing=false;
@@ -638,6 +638,11 @@
     });
     return sec;
   }
+  // A price saved after a sale says nothing about the card before it. Without a sale date
+  // no price can be placed on either side.
+  function pricesUpToSale(c) {
+    return c.sold_date ? series(c).filter(function (p) { return p.d <= c.sold_date; }).map(function (p) { return { d: p.d, v: p.p, c: p.c }; }) : [];
+  }
   function earlierPrices(points, label) {
     const block = el('<div class="cv-past"><strong>'+esc(label)+' · '+points.length+'</strong></div>');
     if (points.length > 1) block.appendChild(areaSlot(points, {
@@ -1225,7 +1230,7 @@
     var data=state.data, metrics=exhibitMetricData(data.cards,salePolicy()), count=Selling.results(data.cards);
     var w=el('<div class="view today exhibition"></div>');
     var head=el('<div class="ex-title"><h1>Today</h1><button type="button" title="'+esc(data.generated)+'">Updated '+esc((data.generated||'unknown').split(' · ')[0])+'</button></div>');
-    head.querySelector('button').onclick=()=>openInfo('Data sources', data.generated||'Unknown build time', '<div class="ex-ledger"><p>Collection and transaction records come from the last build plus this device’s My Numbers entries.</p><p>Comparable prices · '+esc(data.comps_as_of||'Unknown')+'</p><p>Buy Radar · '+esc((data.radar||{}).as_of||'Unknown')+'</p><p>Displayed values are saved estimates. Listed asks and cash received are separate.</p></div>');
+    head.querySelector('button').onclick=()=>openInfo('Data sources', data.generated||'Unknown build time', '<div class="ex-ledger"><p>Collection and transaction records come from the last build plus this device’s My Numbers entries.</p><p>Comparable prices · '+esc(buildStamp(data.comps_as_of)||'Unknown')+'</p><p>Buy Radar · '+esc(buildStamp((data.radar||{}).as_of)||'Unknown')+'</p><p>Displayed values are saved estimates. Listed asks and cash received are separate.</p></div>');
     w.appendChild(head);
     w.appendChild(exhibitTiles(metrics,['vault','sales','net','profit']));
     var pair=el('<div class="ex-pair"><div class="ex-west"></div><div class="ex-east"></div></div>'), left=pair.firstChild,right=pair.lastChild;
@@ -1260,7 +1265,10 @@
   if (!Array.isArray(casePrefs.stars)) casePrefs.stars = [];
   if (!Array.isArray(casePrefs.views)) casePrefs.views = [];
   casePrefs.views=casePrefs.views.filter(function(v){return v && typeof v.label==="string";});
-  if (casePrefs.photos == null) casePrefs.photos = !caseLoad("cv-view-v60", {}).sort;
+  if (casePrefs.photos == null) {
+    casePrefs.photos = !caseLoad("cv-view-v60", {}).sort;
+    caseSave();   // the first saved filter also stores a sort, which would undo this on the next open
+  }
   function caseSave() {
     try { localStorage.setItem("cv-display-case", JSON.stringify(casePrefs)); }
     catch (_) { toast("Preferences apply to this session only."); }
@@ -1276,12 +1284,33 @@
     var b = Selling.saleBreakdown({sku:c.sku, sold:true, sold_price:price, cost:c.cost, sale_costs:c.sold ? c.sale_costs : null}, salePolicy());
     return b ? b.net : null;
   }
+  // Zoom and Compare sit above the page or a card sheet. Each takes its own step in the
+  // browser history, so Back closes the window on top and leaves what is under it alone.
+  var caseNext = null;
+  function caseStep() { return !!(history.state && history.state.cvCase); }
+  function caseLeave(dlg, next) {
+    if (dlg.leaving) return;
+    dlg.leaving = true; caseNext = next || null;
+    if (caseStep()) history.back(); else dlg.close();
+  }
+  function goBack() {
+    var top = document.querySelector("dialog.cv-case-dialog[open]");
+    if (top) { top.close(); return; }
+    if (!(history.state && history.state.cvDialog) && document.getElementById("modalWrap").classList.contains("open")) dismissDialog();
+  }
   function caseDialog(label, cls) {
     var dlg = el('<dialog class="cv-case-dialog ' + cls + '" aria-label="' + esc(label) + '"><header><b>' + esc(label) + '</b><button type="button" aria-label="Close ' + esc(label) + '">×</button></header><div class="cv-case-body"></div></dialog>');
     document.body.appendChild(dlg);
-    dlg.querySelector("button").onclick = function () { dlg.close(); };
+    if (history.pushState) history.pushState(Object.assign({}, history.state, {cvCase:true}), "", location.hash);
+    dlg.querySelector("button").onclick = function () { caseLeave(dlg); };
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); caseLeave(dlg); });
     dlg.addEventListener("keydown", function (e) { e.stopPropagation(); });
-    dlg.onclose = function () { dlg.remove(); };
+    dlg.onclose = function () {
+      dlg.remove();
+      if (!dlg.leaving && caseStep()) history.back();
+      var next = caseNext; caseNext = null;
+      if (next) next();
+    };
     return dlg;
   }
   function caseLens(c) {
@@ -1321,7 +1350,11 @@
         var select=column.querySelector("select");
         cards.forEach(function(a){if (a.sku!==casePair[1-i]) select.add(new Option(a.player+" · "+a.sku+" · "+subline(a),a.sku,false,a.sku===x.sku));});
         select.onchange=function(){casePair[i]=select.value;draw();body.querySelectorAll("select")[i].focus({preventScroll:true});};
-        column.querySelector("button").onclick=function(){dlg.close();openModal(x);};
+        column.querySelector("button").onclick=function(){
+          if(document.getElementById("modalWrap").classList.contains("open")){caseLeave(dlg,function(){openModal(x);});return;}
+          // Nothing underneath: the card takes over this window's step.
+          dlg.leaving=true;dlg.close();openModal(x);
+        };
         body.firstChild.appendChild(column);
       });
       function row(label,get) {
@@ -2580,8 +2613,8 @@
       visual.after(calc);
     }
     if (card.sold) {
-      const points = series(card).map(p=>({d:p.d,v:p.p,c:p.c}));
-      if (points.length) value.querySelector('.stat-tiles').before(earlierPrices(points,'Saved prices before sale'));
+      const points = pricesUpToSale(card);
+      if (points.length) value.querySelector('.stat-tiles').before(earlierPrices(points,'Saved prices up to the sale'));
     }
     const main = pick('.detail-main');
     main.prepend(el('<h3 class="cv-band">Price evidence &amp; records</h3>'));
@@ -2771,6 +2804,15 @@
   function validSelection() {return eligibleCards().filter(function(c){return selectedLot[c.sku];});}
   function qualifiedBuys() { return Buying.rows((state.data.radar||{}).candidates).filter(function(c){return c.status==='qualified';}); }
   function savedDate(d) {return Selling.formatDate(d);}
+  // The build stamps its files in UTC ("Dec 17, 2026 · 02:13 UTC"), which is already
+  // tomorrow after an evening update. Show the owner's own day and time.
+  function buildStamp(value) {
+    var s = String(value || "").trim(), dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(s), zone = "America/New_York";
+    var d = new Date(dayOnly ? s + "T12:00:00Z" : s.replace(" · ", " "));
+    if (!s || isNaN(d)) return s;
+    var day = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: zone });
+    return dayOnly ? day : day + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }) + " ET";
+  }
   function referenceLabel(c) {return c.reviewed_price?'Reviewed value':c.price_basis==='asking'?'Asking-price value':c.price_basis==='psa'?'PSA value':'Saved value';}
   function emptyPanel(title,body){return el('<div class="empty-panel"><span class="empty-symbol">'+icon('check')+'</span><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></div>');}
   function lotBuilder() {
@@ -4232,6 +4274,7 @@
   }
 
   function boot(data) {
+    data.generated = buildStamp(data.generated);
     state.data = data;
     recalcMyData();               // merge this device's costs + sold entries
     var root=document.documentElement, mode="auto";
@@ -4269,7 +4312,7 @@
     window.addEventListener("resize", measureNav);
     window.addEventListener("orientationchange", measureNav);
     openFromHash(initialHash);    // shared card link keeps a real parent for Back
-    window.addEventListener("popstate",function(){if(!(history.state&&history.state.cvDialog))dismissDialog();});
+    window.addEventListener("popstate",goBack);
     window.addEventListener("pagehide",rememberView);
     window.addEventListener("hashchange", function(){var t=location.hash.match(/^#tab=(today|sell|collection|radar|buy|targets|value|about)$/);if(t){if(t[1]!==state.tab)setTab(t[1]);}else openFromHash();});
     checkVersion(data.app_version);
