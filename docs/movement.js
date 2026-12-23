@@ -39,6 +39,9 @@
     return finite(t) && new Date(t).toISOString().slice(0, 10) === s ? t : null;
   }
   function dateString(t) { return new Date(t).toISOString().slice(0, 10); }
+  function dayWords(s) {
+    return new Date(date(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
   function nowDay(now) {
     var exact = date(now);
     if (exact !== null) return exact;
@@ -151,7 +154,7 @@
       var rebased = result.resetDate && date(result.resetDate) > target;
       if (series.length < 2 && result.resetDate) rebased = true;
       return unavailable(rebased ? 'rebased' : 'insufficient_history', rebased
-        ? 'History restarted after a value or source correction on ' + result.resetDate + '.'
+        ? 'History restarted after a value or source correction on ' + dayWords(result.resetDate) + '.'
         : 'More dated values are needed for this period.', series);
     }
     result.points = series.filter(function (point) { return point.d >= baseline.d; });

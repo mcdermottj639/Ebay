@@ -95,25 +95,46 @@ class T(unittest.TestCase):
         P.grade(log, hist, POL, "2027-03-05", sales)
         self.assertEqual((log["entries"][2]["g90"]["later"], log["entries"][2]["g90"]["actual_sale"]), (40, True))
         self.assertEqual(log["entries"][2]["g30"]["later"], 90)
-    def test_sold_check_summary(self):
+    def test_sold_check_counts_only(self):
         import sold_check as S
-        fx = {"read_at": "x", "entries": [
+        fx = {"entries": [
             {"sku": "A", "sold_date": "2026-10-01", "sale_price": 100, "value_before": 168},
-            {"sku": "B", "sold_date": "2026-10-02", "sale_price": 110, "value_before": 100, "app_value_before": 80},
-            {"sku": "C", "sold_date": "2026-10-03", "sale_price": 111, "value_before": 100, "app_value_before": 100},
-            {"sku": "D", "sold_date": "2026-10-04", "sale_price": 255, "value_before": "not available"},
+            {"sku": "B", "sold_date": "2026-10-02", "sale_price": 110, "value_before": 100},
+            {"sku": "C", "sold_date": "2026-10-03", "sale_price": 111, "value_before": 100},
+            {"sku": "D", "sold_date": "2026-10-04", "sale_price": 255, "value_before": None},
             {"sku": "E", "sold_date": "2026-10-05", "sale_price": None, "value_before": 5}]}
-        s = S.summary(fx, {"A": "Ann"})
-        self.assertEqual((s["sales"], s["compared"], s["no_value_before"]), (4, 3, 1))
-        self.assertEqual((s["above"], s["close"], s["below"]), (1, 1, 1))
-        self.assertEqual([(r["sku"], r["side"], r["pct"]) for r in s["rows"]], [("C", "above", 11.0), ("B", "close", 10.0), ("A", "below", -40.5)])
-        self.assertEqual((s["sale_total"], s["value_total"]), (321.0, 368.0))
-        self.assertEqual(s["rows"][1]["app_value"], 80); self.assertNotIn("app_value", s["rows"][0]); self.assertNotIn("app_value", s["rows"][2])
-        self.assertEqual(s["rows"][2]["player"], "Ann")
+        self.assertEqual(S.summary(fx), {"sales": 4, "compared": 3, "no_value_before": 1, "above": 1, "close": 1, "below": 1})
         self.assertEqual(S.summary(None)["compared"], 0)
-        real = S.load()
-        if real:  # the saved fixture stays internally consistent
-            r = S.summary(real)
-            self.assertEqual(r["compared"] + r["no_value_before"], r["sales"])
-            self.assertEqual(len({e["sku"] + e["sold_date"] for e in real["entries"]}), len(real["entries"]))
+    def test_sales_come_from_main_without_a_copy(self):
+        import sold_check as S
+        cards = [{"sku": "A", "sold": True, "sold_date": "2026-10-10", "sold_price": "$1,250.00"},
+                 {"sku": "B", "sold": True, "sold_date": "2026-10-10", "sold_price": 80},
+                 {"sku": "C", "sold": False, "sold_date": "", "sold_price": ""},
+                 {"sku": "D", "sold": True, "sold_date": "", "sold_price": 40}]
+        H = lambda sku, d, p: {"sku": sku, "date": d, "price": p, "kind": "market"}
+        hist = [H("A", "2026-10-03", "900"), H("A", "2026-09-26", "700"), H("A", "2026-10-10", "1250"), H("A", "2026-10-17", "1250"),
+                H("B", "2026-10-17", "80"), H("D", "2026-10-03", "40")]
+        fx = S.from_main(cards, hist)
+        got = {e["sku"]: (e["sale_price"], e["value_before"]) for e in fx["entries"]}
+        # The value recorded on or after the sale day is the sale itself, never "the value before it".
+        self.assertEqual(got, {"A": (1250.0, 900.0), "B": (80.0, None), "D": (40.0, None)})
+        # A sale without a date cannot grade a snapshot.
+        self.assertEqual(S.sales_by_sku(fx), {"A": ("2026-10-10", 1250.0), "B": ("2026-10-10", 80.0)})
+    def test_published_lab_file_holds_counts_only(self):
+        import json
+        root = Path(__file__).resolve().parent.parent
+        names = {str(c.get("player")) for c in json.loads((root / "docs" / "data.json").read_text())["cards"]} - {"", "None"}
+        keys, texts = set(), []
+        def walk(x):
+            if isinstance(x, dict):
+                for k, v in x.items(): keys.add(k); walk(v)
+            elif isinstance(x, list):
+                for v in x: walk(v)
+            elif isinstance(x, str): texts.append(x)
+        walk(json.loads((root / "docs" / "lab.json").read_text()))
+        self.assertFalse(keys & {"sku", "player", "sale", "sale_price", "sold_price", "sale_total", "ask", "value", "rows"})
+        self.assertFalse([t for t in texts if t in names or t.startswith(("CARD-", "MERCH-"))])
+        # No second copy of the owner's sales in the lab folder either.
+        for f in (root / "lab").glob("*.json"):
+            self.assertNotIn("sale_price", f.read_text(), f.name)
 if __name__ == "__main__": unittest.main()

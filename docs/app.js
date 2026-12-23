@@ -1225,7 +1225,7 @@
     var data=state.data, metrics=exhibitMetricData(data.cards,salePolicy()), count=Selling.results(data.cards);
     var w=el('<div class="view today exhibition"></div>');
     var head=el('<div class="ex-title"><h1>Today</h1><button type="button" title="'+esc(data.generated)+'">Updated '+esc((data.generated||'unknown').split(' · ')[0])+'</button></div>');
-    head.querySelector('button').onclick=()=>openInfo('Data sources', data.generated||'Unknown build time', '<div class="ex-ledger"><p>Collection and transaction records come from the last build plus this device’s My Numbers entries.</p><p>Comparable prices · '+esc(data.comps_as_of||'Unknown')+'</p><p>Buy Radar · '+esc((data.radar||{}).as_of||'Unknown')+'</p><p>Displayed values are saved estimates. Listed asks and cash received are separate.</p></div>');
+    head.querySelector('button').onclick=()=>openInfo('Data sources', data.generated||'Unknown build time', '<div class="ex-ledger"><p>Collection and transaction records come from the last build plus this device’s My Numbers entries.</p><p>Comparable prices · '+esc(buildStamp(data.comps_as_of)||'Unknown')+'</p><p>Buy Radar · '+esc(buildStamp((data.radar||{}).as_of)||'Unknown')+'</p><p>Displayed values are saved estimates. Listed asks and cash received are separate.</p></div>');
     w.appendChild(head);
     w.appendChild(exhibitTiles(metrics,['vault','sales','net','profit']));
     var pair=el('<div class="ex-pair"><div class="ex-west"></div><div class="ex-east"></div></div>'), left=pair.firstChild,right=pair.lastChild;
@@ -2808,6 +2808,15 @@
   function validSelection() {return eligibleCards().filter(function(c){return selectedLot[c.sku];});}
   function qualifiedBuys() { return Buying.rows((state.data.radar||{}).candidates).filter(function(c){return c.status==='qualified';}); }
   function savedDate(d) {return Selling.formatDate(d);}
+  // The build stamps its files in UTC ("Dec 17, 2026 · 02:13 UTC"), which is already
+  // tomorrow after an evening update. Show the owner's own day and time.
+  function buildStamp(value) {
+    var s = String(value || "").trim(), dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(s), zone = "America/New_York";
+    var d = new Date(dayOnly ? s + "T12:00:00Z" : s.replace(" · ", " "));
+    if (!s || isNaN(d)) return s;
+    var day = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: zone });
+    return dayOnly ? day : day + " · " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }) + " ET";
+  }
   function referenceLabel(c) {return c.reviewed_price?'Reviewed value':c.price_basis==='asking'?'Asking-price value':c.price_basis==='psa'?'PSA value':'Saved value';}
   function emptyPanel(title,body){return el('<div class="empty-panel"><span class="empty-symbol">'+icon('check')+'</span><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></div>');}
   function lotBuilder() {
@@ -3936,7 +3945,7 @@
     var label = paid ? "Your eBay sale · buyer paid" : active ? "Your eBay asking price" : "Previous eBay listing";
     var amount = paid ? l.sold_price : l.asking_price;
     var detail = paid ? "Gross sale; fees and shipping still need reconciliation. Payment confirmation is not payout settlement."
-      : "Separate from the market estimate. Last confirmed by email " + (l.confirmed_at || "").slice(0,10) + ".";
+      : "Separate from the market estimate." + (l.confirmed_at ? " Last confirmed by email " + savedDate(l.confirmed_at) + "." : "");
     var validUrl = /^https:\/\/www\.ebay\.com\/itm\/[0-9]{12}$/.test(l.url || "");
     return '<div class="compsbox"><div class="lab">' + label + '</div>' +
       '<div class="val tnum">' + money(amount) + (active && l.best_offer ? " · Best Offer" : "") + '</div>' +
@@ -3949,12 +3958,12 @@
   // Terapeak / Product Research first, then eBay sold search as fallback). Saves
   // instantly on this device; "Send to Claude" writes it into the sheet.
   function myNumbersBox(c) {
-    var today = new Date().toISOString().slice(0, 10);
+    var today = Selling.today();   // the owner's day: the UTC day is already tomorrow in the evening
     var sheetCost = num(c._csvCost) > 0;
     var sales = c.my_sales_all || [];
     var rows = sales.map(function (s, i) {
       return '<div class="myrow"><span class="tnum">' + money(s.p) + "</span>" +
-        '<span class="myd">' + esc(s.d || "") + (s.n ? " · " + esc(s.n) : "") + "</span>" +
+        '<span class="myd">' + esc(savedDate(s.d)) + (s.n ? " · " + esc(s.n) : "") + "</span>" +
         (s.local ? '<button class="mydel" data-i="' + i + '" title="Remove">✕</button>'
                  : '<span class="myok" title="Saved in your sheet">✓ in sheet</span>') +
         "</div>";
@@ -3979,12 +3988,12 @@
       (rows ? '<div class="mylist">' + rows + "</div>" : "") +
       // 2) YOUR sale — retires the card into revenue.
       ((c.sold && !c.sold_local)
-        ? '<div class="mysec sold">You sold this on ' + esc(c.sold_date || "") +
+        ? '<div class="mysec sold">You sold this' + (c.sold_date ? " on " + esc(savedDate(c.sold_date)) : "") +
           " for " + money(num(c.sold_price)) +
           '<span class="myhint">It\u2019s out of your collection and counted in revenue.</span></div>'
         : (mineSold
             ? '<div class="mysec sold">Marked sold for ' + money(num(mineSold.p)) +
-              (mineSold.d ? " on " + esc(mineSold.d) : "") +
+              (mineSold.d ? " on " + esc(savedDate(mineSold.d)) : "") +
               '<span class="myhint">Already out of your collection on this phone. ' +
               'Save below so every device sees it (~2 min). ' +
               '<a href="#" id="myUnsell">undo</a></span></div>'
@@ -4269,6 +4278,7 @@
   }
 
   function boot(data) {
+    data.generated = buildStamp(data.generated);
     state.data = data;
     recalcMyData();               // merge this device's costs + sold entries
     var root=document.documentElement, mode="auto";

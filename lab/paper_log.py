@@ -90,6 +90,12 @@ def ask_flags(cards):
     flagged.sort(key=lambda f: -abs(f["pct"]))
     return {"listed": listed, "flagged": flagged}
 
+def ask_count(cards):
+    """Counts for the public lab page, to cross-check the nightly score row. The cards
+    themselves are listed in the app (Sell, On eBay, "20%+ off"), never on a second page."""
+    r = ask_flags(cards)
+    return {"listed": r["listed"], "flagged": len(r["flagged"])}
+
 def backtests(history, cards, policy):
     """Read-only replay of saved-value history; separate from the paper grades."""
     import backtest
@@ -102,15 +108,15 @@ def main(today=None):
     policy = data["radar"]["policy"]
     history = list(csv.DictReader(open(ROOT / "data" / "price_history.csv")))
     import sold_check
-    fx = sold_check.load()
+    fx = sold_check.from_main(data["cards"], history)
     log = load_log()
     added = snapshot(log, data["cards"], today)
     grade(log, history, policy, today, sold_check.sales_by_sku(fx))
     LOG.write_text(json.dumps(log, indent=1) + "\n")
     (ROOT / "docs" / "lab.json").write_text(json.dumps(
         {"as_of": today, "snapshots": len(log["entries"]), "record": record(log),
-         "asks": ask_flags(data["cards"]), "backtest": backtests(history, data["cards"], policy),
-         "sold_check": sold_check.summary(fx, {c["sku"]: c.get("player") or "" for c in data["cards"]}) if fx else None}, indent=1) + "\n")
+         "asks": ask_count(data["cards"]), "backtest": backtests(history, data["cards"], policy),
+         "sold_check": sold_check.summary(fx)}, indent=1) + "\n")
     return added, log
 
 if __name__ == "__main__":
