@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-23",
+ "as_of": "2026-12-24",
  "snapshots": 37,
  "record": {
   "30": {
@@ -104,5 +104,15 @@
   "above": 2,
   "close": 2,
   "below": 1
+ },
+ "freshness": {
+  "cards": 37,
+  "undated": 0,
+  "stale_now": 0,
+  "newest_check": "2026-12-12",
+  "days_since": 11,
+  "weekly_checks_missed": 1,
+  "first_stale_on": "2027-01-12",
+  "stale_that_day": 37
  }
 }

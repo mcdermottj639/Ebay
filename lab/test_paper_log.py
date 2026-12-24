@@ -120,6 +120,22 @@ class T(unittest.TestCase):
         self.assertEqual(got, {"A": (1250.0, 900.0), "B": (80.0, None), "D": (40.0, None)})
         # A sale without a date cannot grade a snapshot.
         self.assertEqual(S.sales_by_sku(fx), {"A": ("2026-10-10", 1250.0), "B": ("2026-10-10", 80.0)})
+    def test_freshness_counts_and_first_stale_day(self):
+        cards = [{"sku": "A"}, {"sku": "B"}, {"sku": "C"}, {"sku": "D"}, {"sku": "S", "sold": True}]
+        hist = [{"sku": "A", "date": "2026-12-05"}, {"sku": "A", "date": "2026-12-12"},
+                {"sku": "B", "date": "2026-12-05"}, {"sku": "C", "date": "2026-11-01"},
+                {"sku": "S", "date": "2026-12-20"}]
+        f = P.freshness(hist, cards, "2026-12-23")
+        self.assertEqual((f["cards"], f["undated"], f["stale_now"]), (4, 1, 1))      # C is 52 days old, D has no row
+        self.assertEqual((f["newest_check"], f["days_since"]), ("2026-12-12", 11))   # the sold card's row is ignored
+        self.assertEqual(f["weekly_checks_missed"], 1)
+        self.assertEqual((f["first_stale_on"], f["stale_that_day"]), ("2026-01-05".replace("2026", "2027"), 1))  # B: Dec 5 + 31
+        self.assertEqual(P.freshness(hist, cards, "2026-12-19")["weekly_checks_missed"], 0)  # day 7 is due, not missed
+        self.assertEqual(P.freshness(hist, cards, "2027-01-04")["stale_now"], 1)     # exactly 30 days is not stale
+        self.assertEqual(P.freshness(hist, cards, "2027-01-05")["stale_now"], 2)
+        e = P.freshness([], cards, "2026-12-23")
+        self.assertEqual((e["undated"], e["newest_check"], e["first_stale_on"]), (4, None, None))
+
     def test_published_lab_file_holds_counts_only(self):
         import json
         root = Path(__file__).resolve().parent.parent

@@ -102,7 +102,35 @@ def backtests(history, cards, policy):
     sold = {c["sku"]: c.get("sold_date") for c in cards if c.get("sold") and c.get("sold_date")}
     return {str(n): backtest.summary(history, sold, policy, n) for n in (30, 90)}
 
-def main(today=None):
+def freshness(history, cards, day):
+    """How old the saved values are, from main's price history (read-only). Counts and dates
+    only. A value is stale when its newest row is more than 30 days before `day` (the nightly
+    score row's rule); `first_stale_on` is the first day that happens if no new check lands."""
+    held = {c["sku"] for c in cards if not c.get("sold")}
+    last = {}
+    for r in history:
+        if r["sku"] in held and r["date"] > last.get(r["sku"], ""): last[r["sku"]] = r["date"]
+    d = dt.date.fromisoformat
+    out = {"cards": len(held), "undated": len(held) - len(last), "stale_now": 0,
+           "newest_check": None, "days_since": None, "weekly_checks_missed": 0,
+           "first_stale_on": None, "stale_that_day": 0}
+    if not last: return out
+    out["stale_now"] = sum(1 for v in last.values() if (d(day) - d(v)).days > 30)
+    newest = max(last.values())
+    since = (d(day) - d(newest)).days
+    fresh = [v for v in last.values() if (d(day) - d(v)).days <= 30]
+    out.update({"newest_check": newest, "days_since": since, "weekly_checks_missed": max(0, (since - 1) // 7)})
+    if fresh:
+        first = min(fresh)
+        out.update({"first_stale_on": (d(first) + dt.timedelta(days=31)).isoformat(),
+                    "stale_that_day": sum(1 for v in fresh if v == first)})
+    return out
+
+def owner_day():
+    from zoneinfo import ZoneInfo
+    return dt.datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+
+def main(today=None, day=None):
     today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
     data = json.loads((ROOT / "docs" / "data.json").read_text())
     policy = data["radar"]["policy"]
@@ -116,7 +144,8 @@ def main(today=None):
     (ROOT / "docs" / "lab.json").write_text(json.dumps(
         {"as_of": today, "snapshots": len(log["entries"]), "record": record(log),
          "asks": ask_count(data["cards"]), "backtest": backtests(history, data["cards"], policy),
-         "sold_check": sold_check.summary(fx)}, indent=1) + "\n")
+         "sold_check": sold_check.summary(fx),
+         "freshness": freshness(history, data["cards"], day or owner_day())}, indent=1) + "\n")
     return added, log
 
 if __name__ == "__main__":
