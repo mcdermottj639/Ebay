@@ -1,5 +1,5 @@
 """Paper sell-or-hold log (lab). Append-only snapshots of unsold cards.
-Usage: python3 lab/paper_log.py [YYYY-MM-DD]  (date defaults to today UTC)
+Usage: python3 lab/paper_log.py [YYYY-MM-DD]  (date defaults to today in New York, the owner's day)
 Writes lab/paper-log.json and docs/lab.json. Never touches data/ files."""
 import csv, json, sys, datetime as dt
 from pathlib import Path
@@ -126,12 +126,14 @@ def freshness(history, cards, day):
                     "stale_that_day": sum(1 for v in fresh if v == first)})
     return out
 
-def owner_day():
+def owner_day(now=None):
+    """The owner's calendar day. A 10 PM New York run is still today, not tomorrow (UTC)."""
     from zoneinfo import ZoneInfo
-    return dt.datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
 
 def main(today=None, day=None):
-    today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    today = today or owner_day()
     data = json.loads((ROOT / "docs" / "data.json").read_text())
     policy = data["radar"]["policy"]
     history = list(csv.DictReader(open(ROOT / "data" / "price_history.csv")))

@@ -136,6 +136,13 @@ class T(unittest.TestCase):
         e = P.freshness([], cards, "2026-12-23")
         self.assertEqual((e["undated"], e["newest_check"], e["first_stale_on"]), (4, None, None))
 
+    def test_evening_run_keeps_the_owners_day(self):
+        import datetime as dt
+        late = dt.datetime(2026, 12, 25, 3, 23, tzinfo=dt.timezone.utc)   # 10:23 PM Dec 24 in New York
+        self.assertEqual(P.owner_day(late), "2026-12-24")
+        self.assertEqual(P.owner_day(dt.datetime(2026, 12, 25, 5, 0, tzinfo=dt.timezone.utc)), "2026-12-25")
+        self.assertEqual(P.owner_day(dt.datetime(2026, 7, 4, 3, 59, tzinfo=dt.timezone.utc)), "2026-07-03")  # summer time
+
     def test_published_lab_file_holds_counts_only(self):
         import json
         root = Path(__file__).resolve().parent.parent

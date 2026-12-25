@@ -1,17 +1,20 @@
-ran_at: 2026-12-23T22:25:51-05:00
+ran_at: 2026-12-24T22:36:00-05:00
 
-Card Vault lab, Dec 23: weekly price check missed; values go stale Jan 12
+Card Vault lab, Dec 24: lab work still passes on v80; lab dates fixed
 
 | Measure | Tonight |
 |---|---|
-| Values older than 30 days | 0 of 37 (was 0 of 37) |
-| Days since the newest price check | 11, one weekly check missed (was not measured) |
+| Stale values / asks 20%+ off | 0 of 37 / 4 of 7 (was 0 of 37 / 4 of 7) |
 | Paper snapshots, graded | 37, 0 graded (was 37, 0) |
-| Asks 20%+ off saved value | 4 of 7 (was 4 of 7) |
+| Weekly price checks missed | 0 (was 1) |
+| Browser checks on v80 | 459 of 459 pass (was not run since Dec 23) |
 
-Kept: the lab page now shows how old your saved values are and the day they would all count as stale (Jan 12) if no price check lands. Lab page only.
+Kept: the lab now dates its own page and records by your day, so a 10 PM run no longer reads as tomorrow.
 
 Not in your real app yet. Say 'ship it' for the Card Vault lab in a Claude chat to put it live.
 
-Waiting on Jack: the weekly price refresh last landed Dec 12 (Dec 19 did not run), worth a look; whether the 4 high asks or their saved values should change; the "ask raised after the last offer" note.
-Out of his control: the test copy shows the new sample once its refresh job uses it; first paper grades land Jan 13.
+Open items:
+- Waiting on Jack: 3 of 4 high asks drew offers at or above the saved value; values low or asks high? Your call.
+- Waiting on Jack: want an "ask raised after the last offer" note on listings?
+- Out of your control: first paper grades come due Jan 13.
+- Out of your control: ChatGPT's draft #144 must catch up to v80 before review.
