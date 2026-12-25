@@ -2124,13 +2124,23 @@ main{max-width:1420px;padding:16px max(15px,env(safe-area-inset-left)) calc(var(
  .cv-trial-inputs .cv-slider{grid-column:1/-1;grid-row:1}
  .cv-reset{padding:0 6px}
 }
-@media(min-width:920px){
+@media(min-width:1280px){
  [data-split=full] .cv-analysis{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
  [data-split=full] .cv-analysis .movement-leaders:not(.one-line){grid-template-columns:1fr}
  [data-split=full] .cv-analysis .movement-leaders.one-line{grid-column:1/-1}
+ [data-split=full] .cv-analysis:has(.one-line) .value-overview{grid-column:1/-1}
+}
+@media(min-width:920px){
  [data-split=full] .card-detail-modal .detail-main{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  [data-split=full] .card-detail-modal .detail-main :is(.mydata,.links-row,.cardspecs,.listbar,:last-child){grid-column:1/-1}
 }
+/* Wide layouts put each count beside its label. Keep every pair whole and wrap the row, so a
+   narrow panel (Full on an open phone, Compact) never prints one count over the next. */
+@media(min-width:680px){.movement-filters{flex-wrap:wrap}.movement-filter{flex:1 0 auto}}
+/* A chip row scrolls edge to edge by cancelling the page's own side padding. It has to cancel
+   exactly that much (15px, 11px on the narrowest phones), or the whole page drifts sideways. */
+@media(max-width:999px){.chip-row{margin-inline:-15px;padding-inline:15px;scroll-padding-inline:15px}}
+@media(max-width:374px){.chip-row{margin-inline:-11px;padding-inline:11px;scroll-padding-inline:11px}}
 @media(max-width:800px){
  .cv-sale{grid-template-columns:38px minmax(0,1fr)}
  .cv-cells{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(83px,1fr));text-align:left}

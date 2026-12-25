@@ -34,6 +34,10 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{server.server_port}/'
 real = json.loads((ROOT / 'docs/data.json').read_text())
 fixture = copy.deepcopy(real)
+# CJ Stroud player total from the live data, so a weekly reprice never needs a test edit.
+STROUD_TOTAL = '${:,.2f}'.format(sum(round(float(c['asking_price']) * 100) for c in real['cards']
+                                     if c.get('player') == 'CJ Stroud' and not c['sold']
+                                     and c.get('asking_price') not in (None, '')) / 100)
 template = copy.deepcopy(next(c for c in real['cards'] if not c['sold'] and not c['my_sales']))
 fixture['cards'] = []
 for sku, player, value, overlay, history in [
@@ -215,7 +219,7 @@ try:
             profile = page.locator('.ex-club-summary')
             check(page.locator('.ex-player-name').get_attribute('aria-label') == 'View 5 cards for CJ Stroud',
                   f'{width}/{theme}/{duo}: player action announces the card count')
-            check('$224.48 saved' in profile.inner_text(), f'{width}/{theme}/{duo}: player total is exact')
+            check(f'{STROUD_TOTAL} saved' in profile.inner_text(), f'{width}/{theme}/{duo}: player total is exact')
             check('5 held · 0 listed · 5 valued' in profile.inner_text(),
                   f'{width}/{theme}/{duo}: player coverage is visible')
             check(page.locator('.clubhouse .ex-front img').get_attribute('src') == './img/CARD-0019.jpg',
@@ -238,7 +242,7 @@ try:
                   f'{width}/{theme}/{duo}: grouped route keeps exact search')
             check(page.locator('.cv-gallery [data-sku^="CARD-"]').count() == 5,
                   f'{width}/{theme}/{duo}: grouped route shows five records')
-            check('$224.48' in page.locator('.cv-gallery .inv-count').inner_text(),
+            check(STROUD_TOTAL in page.locator('.cv-gallery .inv-count').inner_text(),
                   f'{width}/{theme}/{duo}: Inventory keeps exact profile value')
             check(page.locator('.updbar').count() == 0,
                   f'{width}/{theme}/{duo}: current app does not offer an older catalog version')
