@@ -1,0 +1,92 @@
+{
+ "source": "CLAUDE.md",
+ "commit": "d5b38f6",
+ "movedOn": "December 24, 2026",
+ "sourceLines": 2305,
+ "sourceSha256": "44f072db5da767dfdcccbf10046648794199eacd16f1d9a3d735141192fb5970",
+ "sourceCharacters": 173837,
+ "blocks": [
+  {
+   "origLines": [
+    1,
+    4
+   ],
+   "lines": 4,
+   "file": "claude-notes/overview.md",
+   "sha256": "3147952e0793d2a4aa3656827e56be345f4187efea50877f1ba5d19f79c8be43"
+  },
+  {
+   "origLines": [
+    5,
+    75
+   ],
+   "lines": 71,
+   "file": "claude-notes/release-log.md",
+   "sha256": "ee2e1fec61d1467863ee02980d40901c1b57e4e612331e6b2cb4ef6c872d20df"
+  },
+  {
+   "origLines": [
+    76,
+    81
+   ],
+   "lines": 6,
+   "file": "claude-notes/overview.md",
+   "sha256": "86fa2e8f19e8131f856eb563f2d230b4026e2f13a6446e9e839f9ad25932b056"
+  },
+  {
+   "origLines": [
+    82,
+    690
+   ],
+   "lines": 609,
+   "file": "claude-notes/release-log.md",
+   "sha256": "d8283c94320e4322ffeeb7f72ce94e771cbe27e029f6a282bb393eef0ac0225a",
+   "leftOut": "a private link or file id, replaced by words"
+  },
+  {
+   "origLines": [
+    691,
+    752
+   ],
+   "lines": 62,
+   "file": "claude-notes/sourcing.md",
+   "sha256": "86800f7d1d1c62be231a41c05140e46e31f37b4036eaf74b51a668afe18bcf98"
+  },
+  {
+   "origLines": [
+    753,
+    797
+   ],
+   "lines": 45,
+   "file": "claude-notes/overview.md",
+   "sha256": "e5b5c066314fdf0e69de0cdd3ab5b5cc0faab12a324cbb26bd349d64bdd44511"
+  },
+  {
+   "origLines": [
+    798,
+    1694
+   ],
+   "lines": 897,
+   "file": "claude-notes/architecture.md",
+   "sha256": "8ceb449c83fbbeac88cabd8f4072014c6801aaccc1f93c8d0f40e8fed2bfcd4a"
+  },
+  {
+   "origLines": [
+    1695,
+    1701
+   ],
+   "lines": 7,
+   "file": "claude-notes/overview.md",
+   "sha256": "e7819e4cde0e30dc63e5557bcbb68000ab665000ba65bb512f5a31c78c279d8e"
+  },
+  {
+   "origLines": [
+    1702,
+    2305
+   ],
+   "lines": 604,
+   "file": "claude-notes/status-log.md",
+   "sha256": "d9e35dc4709f491d8056833127307b6924db8c49b1fadd15b10bfbe514018b1d"
+  }
+ ]
+}
