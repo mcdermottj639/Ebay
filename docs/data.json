@@ -211,10 +211,15 @@
       "d": "2026-12-24",
       "v": 1899.17,
       "n": 37
+    },
+    {
+      "d": "2026-12-26",
+      "v": 1899.17,
+      "n": 37
     }
   ],
-  "generated": "Dec 24, 2026 \u00b7 21:11 UTC",
-  "app_version": "v80",
+  "generated": "Dec 26, 2026 \u00b7 03:42 UTC",
+  "app_version": "v81",
   "targets": [
     {
       "label": "CJ Stroud Prizm RC PSA 10",
@@ -86268,7 +86273,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 6.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86454,7 +86459,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.54,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86640,7 +86645,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.75,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86826,7 +86831,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.49,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87012,7 +87017,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.75,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87198,7 +87203,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.98,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87384,7 +87389,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.35,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87570,7 +87575,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.61,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87756,7 +87761,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 4.39,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87942,7 +87947,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.75,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88128,7 +88133,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 12.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88314,7 +88319,7 @@
       "cert": "67423370",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 9.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88507,7 +88512,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 59.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88693,7 +88698,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 49.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88879,7 +88884,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 52.79,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89065,7 +89070,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 39.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89251,7 +89256,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 22.43,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89870,7 +89875,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 34.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90463,7 +90468,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 21.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90691,7 +90696,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 53.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90874,7 +90879,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 23.95,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -91303,7 +91308,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 12.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -91576,7 +91581,7 @@
       "cert": "67269227",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 69.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -92021,7 +92026,7 @@
       "cert": "85776346",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 96.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -92209,7 +92214,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 29.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -92638,7 +92643,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 220.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -93068,7 +93073,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 338.0,
       "price_series": [
         {
           "d": "2026-09-10",
@@ -93306,7 +93311,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 185.0,
       "price_series": [
         {
           "d": "2026-10-31",
@@ -93771,7 +93776,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 49.0,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -93891,7 +93896,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 15.0,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -94001,7 +94006,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 25.0,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -94111,7 +94116,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 12.5,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -94288,7 +94293,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 75.0,
       "price_series": [
         {
           "d": "2026-11-14",

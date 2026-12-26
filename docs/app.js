@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v80";
+  var APP_VERSION = "v81";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -14,6 +14,9 @@
 
   // Remember navigation only; cards, costs and decisions keep their existing stores.
   var journey={positions:{}}, restoringView=false, dialogClosing=false;
+  // This app restores each pane deliberately. Native history restoration can
+  // run after popstate and overwrite the captured collection position.
+  if ("scrollRestoration" in history) history.scrollRestoration="manual";
   try { var j=JSON.parse(sessionStorage.getItem('cv-journey-v1')||'{}'); if(j&&typeof j==='object')journey=j; } catch(e){}
   if(!journey.positions||typeof journey.positions!=='object')journey.positions={};
   function viewKey(){return state.tab+(state.tab==='radar'?':'+state.buyMode:state.tab==='sell'?':'+state.sellMode:'');}
@@ -1648,22 +1651,23 @@
     return '<svg class="mini-ladder" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(rows.length + " recorded sales between " + money0(Math.min.apply(null, prices)) + " and " + money0(Math.max.apply(null, prices)) + (ref ? ", saved value " + money0(ref) : "") + (ask ? ", your ask " + money0(ask) : "")) + '"><line class="ml-axis" x1="4" x2="' + (W - 4) + '" y1="11" y2="11"/>' + dots +
       (ref ? '<line class="ml-ref" x1="' + X(ref) + '" x2="' + X(ref) + '" y1="2" y2="20"/>' : "") + (ask ? '<line class="ml-ask" x1="' + X(ask) + '" x2="' + X(ask) + '" y1="2" y2="20"/>' : "") + "</svg>";
   }
-  function premiumRow(item) {
+  function premiumRow(item, reviewCards) {
     var c = item.card, p = item.plan, o = c.owner_listing || {}, ask = Selling.listed(c) ? Selling.amount(o.asking_price) : null;
     var offer = (workspace.plans[c.sku] || {}).offer, emailOffer = offer ? null : Selling.liveOffer(c), offerAmt = offer ? Selling.amount(offer.amount) : emailOffer ? emailOffer.amount : null;
     var ml = miniLadder(c, ask);
     var row = el('<article class="review-card"><span class="review-photo">' + slab(c, "sm") + '</span><div class="review-top"><h3>' + esc(c.player) + '</h3><span class="row-money"><b>' + displayPrice(offerAmt != null ? offerAmt : Selling.reference(c)) + "</b><small>" + esc(offerAmt != null ? (emailOffer ? "eBay offer" : "Private offer") : referenceLabel(c)) + '</small></span></div><p class="card-spec">' + esc(subline(c)) + '</p><div class="review-meta"><span class="signal ' + p.tone + '">' + esc(p.label) + "</span>" + (ask != null ? '<span class="signal green">Ask ' + money0(ask) + "</span>" + askChip(c) : "") + "</div>" + (ml ? '<div class="review-viz">' + ml + "</div>" : "") + '<p class="review-reason">' + esc(p.reason) + '</p>' + (offer ? "" : builtPlanBlock(c)) + '<div class="review-buttons"><button class="button small" type="button">Plan this card</button><button class="text-button" type="button" data-details>Card details</button></div></article>');
     row.querySelector(".button").onclick = function () { openSellPlan(c); };
-    row.querySelector("[data-details]").onclick = function () { openModal(c); };
+    row.querySelector("[data-details]").onclick = function () { openModal(c, reviewCards); };
     return row;
   }
-  function listingCard(c) {
+  function listingCard(c, reviewCards) {
     var o = c.owner_listing || {}, age = Selling.listingAge(c), ask = Selling.amount(o.asking_price), ref = Selling.reference(c);
     var prem = ask != null && ref ? (ask - ref) / ref : null;
     var p = el('<article class="listing-card">' + thumb(c) + '<div><span class="signal green">' + (age === null ? "Listed" : "Listed " + age + (age === 1 ? " day" : " days")) + "</span><h3>" + esc(c.player) + '</h3><p class="card-spec">' + esc(subline(c)) + '</p></div><div class="listing-prices"><div><span>Your ask</span><b>' + displayPrice(ask) + "</b></div><div><span>Saved value</span><b>" + displayPrice(ref) + "</b></div></div>" +
       (prem != null ? '<div class="premium"><div class="premium-line"><span>' + (prem >= 0 ? "Saved value is " + Math.round(ref / ask * 100) + "% of your ask" : "Your ask is below the saved value") + "</span><b>" + (prem >= 0 ? "+" : "−") + Math.abs(Math.round(prem * 100)) + "%</b></div>" + Charts.meter(Math.min(ref, ask), Math.max(ref, ask), { label: "Saved value versus your ask" }) + "</div>" : "") +
-      (builtPlanBlock(c) || "") + '<p class="section-note">' + (o.confirmed_at ? "Last confirmed " + esc(savedDate(o.confirmed_at)) + ". " : "") + 'Offers from your eBay emails show here.</p><div class="button-row"><button class="button small" type="button">Price plan</button>' + (o.url ? '<a class="button secondary small" href="' + safeBuyLink(o.url) + '" target="_blank" rel="noopener">Open listing' + icon("external") + "</a>" : "") + "</div></article>");
-    p.querySelector("button").onclick = function () { openSellPlan(c); };
+      (builtPlanBlock(c) || "") + '<p class="section-note">' + (o.confirmed_at ? "Last confirmed " + esc(savedDate(o.confirmed_at)) + ". " : "") + 'Offers from your eBay emails show here.</p><div class="button-row"><button class="button small" type="button" data-price-plan>Price plan</button><button class="button secondary small" type="button" data-card-details>Card details</button>' + (o.url ? '<a class="button secondary small" href="' + safeBuyLink(o.url) + '" target="_blank" rel="noopener">Open listing' + icon("external") + "</a>" : "") + "</div></article>");
+    p.querySelector("[data-price-plan]").onclick = function () { openSellPlan(c); };
+    p.querySelector("[data-card-details]").onclick = function () { openModal(c, reviewCards); };
     var trial = el('<button type="button" class="button secondary small">Simulate</button>');
     trial.onclick = function () { openOfferDesk(c); };
     p.lastElementChild.appendChild(trial);
@@ -1896,9 +1900,9 @@
       const b=e.target.closest('button[data-od]');
       if (!b) return;
       const [op,i]=b.dataset.od.split('-'), {t,key,c,comps,prices}=current;
-      if(op==='inspect')return openModal(c);
+      if(op==='inspect')return openModal(c, rows.map(r=>r.c));
       if(op==='plan')return openSellPlan(c);
-      if(op==='full')return openModal(c);
+      if(op==='full')return openModal(c, rows.map(r=>r.c));
       if(op==='jump')return jump();
       if(op==='reset'){deskChoice.trials.delete(key);details();root.querySelector('[data-od="reset"]').focus({preventScroll:true});return;}
       if(op==='pin'||op==='clear'){
@@ -1938,7 +1942,7 @@
     if (mode === "listings") {
       listed.sort(function (a, b) { return (Selling.listingAge(b) || 0) - (Selling.listingAge(a) || 0) || (Selling.reference(b) || 0) - (Selling.reference(a) || 0); });
       var grid = el('<div class="listing-grid"></div>');
-      listed.forEach(function (c) { grid.appendChild(listingCard(c)); });
+      listed.forEach(function (c) { grid.appendChild(listingCard(c, listed)); });
       wrap.appendChild(listed.length ? grid : emptyPanel("No recorded listings", "Your confirmed eBay listings will appear here."));
       return wrap;
     }
@@ -1964,7 +1968,8 @@
       var q = search.querySelector("input").value.toLowerCase().trim();
       list.innerHTML = "";
       var shown = items.filter(function (x) { return (!q || (x.card.player + " " + x.card.line).toLowerCase().indexOf(q) >= 0) && (filter === "all" || x.plan.key === filter); });
-      shown.forEach(function (x) { list.appendChild(premiumRow(x)); });
+      var reviewCards = shown.map(function (x) { return x.card; });
+      shown.forEach(function (x) { list.appendChild(premiumRow(x, reviewCards)); });
       if (!shown.length) list.appendChild(emptyPanel("Nothing in this view", "Try another filter or search."));
     }
     search.querySelector("input").value=state.sellSearch||"";
@@ -2589,13 +2594,19 @@
     return box;
   }
 
-  function composeCard(m, card) {
+  function composeCard(m, card, reviewCards) {
     const pick = selector=>m.querySelector(selector);
     const detail = pick('.detail'), side = pick('.detail-side'), value = pick('.value-block');
     const rail = el('<div class="cv-card-rail"></div>');
     const close = pick('#mClose');
     close.innerHTML = icon('chevron')+' Back';
-    rail.append(close,layoutButtons());
+    rail.appendChild(close);
+    const review = cardReviewRail(card, reviewCards);
+    if (review) {
+      rail.appendChild(review);
+      bindCardReview(detail.closest('.card-detail-modal'), review);
+    }
+    rail.appendChild(layoutButtons());
     detail.before(rail);
     const title = pick('.detail-head');
     detail.prepend(title);
@@ -2625,7 +2636,75 @@
     syncLayoutLabels(document.documentElement.dataset.duo);
   }
 
-  function openModal(c) {
+  // Review the exact records currently visible in the background gallery.
+  // This is navigation only: it never widens a player filter, changes the
+  // gallery order or adds another browser-history entry.
+  function cardReviewRail(card, reviewCards) {
+    const seen = {}, cards = (Array.isArray(reviewCards) ? reviewCards :
+      Array.from(document.querySelectorAll('#view .cv-gallery button[data-sku]')).map(button=>button.dataset.sku).map(findCard))
+      .filter(item=>item && item.sku && !seen[item.sku] && (seen[item.sku]=true));
+    const index = cards.findIndex(item=>item.sku===card.sku);
+    if (cards.length < 2 || index < 0) return null;
+    const group = el('<div class="cv-card-review" role="group" aria-label="Review filtered cards. Swipe the card photo or use the left and right arrow keys.">'+
+      '<button type="button" class="cv-card-prev" aria-label="Previous card" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">‹</span></button>'+
+      '<span class="cv-card-count" role="status" aria-live="polite"></span>'+
+      '<button type="button" class="cv-card-next" aria-label="Next card" aria-keyshortcuts="ArrowRight"><span aria-hidden="true">›</span></button></div>');
+    const previous = group.firstElementChild, next = group.lastElementChild;
+    previous.disabled = index === 0;
+    next.disabled = index === cards.length - 1;
+    group.querySelector('.cv-card-count').textContent = (index + 1) + ' of ' + cards.length;
+    function move(offset, focusSelector) {
+      const target = cards[index + offset];
+      if (!target) return false;
+      caseSelect(target.sku);
+      document.querySelectorAll('#view .cv-gallery button[data-sku]').forEach(button=>
+        button.setAttribute('aria-pressed',String(button.dataset.sku===target.sku)));
+      openModal(target, cards);
+      requestAnimationFrame(function(){
+        const focus = document.querySelector('#modal '+focusSelector);
+        if (focus) focus.focus({preventScroll:true});
+      });
+      return true;
+    }
+    previous.onclick = function(){move(-1,'.cv-card-prev');};
+    next.onclick = function(){move(1,'.cv-card-next');};
+    group.reviewMove = move;
+    return group;
+  }
+
+  // Keep review fast for keyboard and touch users without taking over form
+  // controls or vertical scrolling. A horizontal swipe is available only on
+  // the scan, where its result is unambiguous and can suppress the zoom tap.
+  function bindCardReview(modal, group) {
+    if (!modal || !group || !group.reviewMove) return;
+    modal.onkeydown = function(e) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
+      const offset = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      if (offset && group.reviewMove(offset, offset < 0 ? '.cv-card-prev' : '.cv-card-next')) e.preventDefault();
+    };
+    const photo = modal.querySelector('.cv-case-photo');
+    if (!photo) return;
+    let start = null, swiped = false;
+    photo.onpointerdown = function(e) {
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      start = {x:e.clientX,y:e.clientY,id:e.pointerId};
+    };
+    photo.onpointerup = function(e) {
+      if (!start || e.pointerId !== start.id) return;
+      const dx=e.clientX-start.x, dy=e.clientY-start.y;
+      start=null;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)*1.5) return;
+      swiped = group.reviewMove(dx < 0 ? 1 : -1, dx < 0 ? '.cv-card-next' : '.cv-card-prev');
+      if (swiped) e.preventDefault();
+    };
+    photo.addEventListener('click',function(e){
+      if (!swiped) return;
+      swiped=false;e.preventDefault();e.stopImmediatePropagation();
+    },true);
+  }
+
+  function openModal(c, reviewCards) {
     beginDialog();
     if(!document.getElementById('modalWrap').classList.contains('open'))modalFocus = document.activeElement;
     var m = document.getElementById("modal");
@@ -2676,7 +2755,7 @@
       var listEbay=m.querySelector('#mListEbay');listEbay.textContent='Prepare listing';listEbay.onclick=function(){openSingleDraft(c);};
       listSection.querySelector('.lbfoot').textContent='Review title, description and net profit. Buy It Now + Best Offer only.';
     }
-    composeCard(m,c);
+    composeCard(m,c,reviewCards);
     var listClaude = m.querySelector("#mListClaude");
     if(listClaude)listClaude.onclick = function () { var q = listPrompt(c); copyText(q); window.open("https://claude.ai/new?q=" + encodeURIComponent(q), "_blank", "noopener"); flashBtn(listClaude, "Prompt copied"); };
     var share = m.querySelector("#mShare");
@@ -4344,5 +4423,3 @@
     window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); });
   }
 })();
-
-
