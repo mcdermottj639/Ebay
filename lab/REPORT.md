@@ -1,15 +1,15 @@
-ran_at: 2026-12-24T22:36:00-05:00
+ran_at: 2026-12-25T22:27:00-05:00
 
-Card Vault lab, Dec 24: lab work still passes on v80; lab dates fixed
+Card Vault lab, Dec 25: no change tonight; lab work still passes on main
 
 | Measure | Tonight |
 |---|---|
 | Stale values / asks 20%+ off | 0 of 37 / 4 of 7 (was 0 of 37 / 4 of 7) |
 | Paper snapshots, graded | 37, 0 graded (was 37, 0) |
-| Weekly price checks missed | 0 (was 1) |
-| Browser checks on v80 | 459 of 459 pass (was not run since Dec 23) |
+| Weekly price checks missed | 0 (was 0) |
+| Tests passing | 166 of 166 (was 162 of 162) |
 
-Kept: the lab now dates its own page and records by your day, so a 10 PM run no longer reads as tomorrow.
+No change kept or reverted: the real app only had its notes pages moved, and every open step waits on a date, on you or on ChatGPT.
 
 Not in your real app yet. Say 'ship it' for the Card Vault lab in a Claude chat to put it live.
 
