@@ -2060,10 +2060,17 @@ main{max-width:1420px;padding:16px max(15px,env(safe-area-inset-left)) calc(var(
 .modal-wrap:has(.card-detail-modal){align-items:stretch;padding:0}
 .modal.card-detail-modal{width:100%;max-width:1320px;max-height:100dvh;border-radius:0;border-width:0;padding:0 clamp(12px,2.25vw,30px) max(28px,env(safe-area-inset-bottom));background:var(--ink-0);scroll-padding-top:calc(72px + env(safe-area-inset-top))}
 .modal.card-detail-modal:before{display:none}
-.cv-card-rail{display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:8;background:var(--ink-0);padding:calc(5px + env(safe-area-inset-top)) 0 5px;border-bottom:1px solid var(--hair-2)}
+.cv-card-rail{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:8;background:var(--ink-0);padding:calc(5px + env(safe-area-inset-top)) 0 5px;border-bottom:1px solid var(--hair-2)}
 .modal .cv-card-rail .close{position:static;float:none;border:none;display:inline-flex;align-items:center;gap:4px;width:auto;height:44px;min-width:74px;justify-content:center;color:var(--gold-300);font:700 16px var(--font-ui);margin:0;padding:0;background:transparent}
 .modal .cv-card-rail .close:after{display:none}
 .cv-card-rail .cv-icon{transform:rotate(180deg);width:18px}
+.cv-card-review{display:flex;align-items:center;justify-content:center;min-width:150px;margin-left:auto;border:1px solid var(--hair-2);border-radius:14px;background:var(--ink-1)}
+.cv-card-review button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--gold-300);font:700 27px/1 var(--font-ui);border-radius:12px}
+.cv-card-review button:not(:disabled):hover,.cv-card-review button:not(:disabled):focus-visible{background:var(--ex-tint)}
+.cv-card-review button:disabled{color:var(--muted);opacity:.4}
+.cv-card-count{min-width:62px;text-align:center;color:var(--text-2);font:700 13px var(--font-ui);white-space:nowrap}
+.cv-card-review+.cv-modes{margin-left:0}
+.card-detail-modal .cv-case-photo{touch-action:pan-y}
 .card-detail-modal .detail,.card-detail-modal .detail-main{grid-template-columns:minmax(0,1fr);gap:14px}
 .card-detail-modal .detail-side{position:static;gap:9px}
 .card-detail-modal .detail-head{text-align:left;padding-top:10px;overflow-wrap:anywhere}
@@ -2147,6 +2154,9 @@ main{max-width:1420px;padding:16px max(15px,env(safe-area-inset-left)) calc(var(
 }
 @media(max-width:679px){
  .cv-modes{display:none}
+ .cv-card-rail{gap:6px}
+ .cv-card-review{min-width:142px}
+ .cv-card-count{min-width:54px;font-size:12px}
  .card-detail-modal .detail-title{font-size:22px}
  .card-detail-modal .detail-tags{margin-top:5px}
  .card-detail-modal .cv-case-photo button .thumb{height:166px;width:100px}

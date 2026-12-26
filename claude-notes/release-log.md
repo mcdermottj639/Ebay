@@ -4,6 +4,13 @@
 
 > Open it when: you need to know why something is the way it is, or you touch a screen, offers, listings, value moves, the widget or net profit. New release notes go at the top of this file. Search first (`grep -n "word" claude-notes/release-log.md`), then read those lines.
 
+## Card Vault v81 · December 25, 2026 (draft, waits for Jack's yes)
+
+Keep your place while reviewing cards. An open card has Previous and Next (also swipe or arrow keys)
+in the order of the list you came from: Inventory, On eBay, Sell plans and the Offer Desk. Back returns
+to the same spot in the list. ChatGPT finished this on December 19 (#144); this is the same change on
+v80. No price, value, listing or record changes. Not seen on a real iPhone.
+
 <!-- original lines 5-75 -->
 ## Card Vault v79 · December 16, 2026
 
