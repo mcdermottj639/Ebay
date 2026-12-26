@@ -4,6 +4,8 @@
 
 > Open it when: you book a sale, a listing, a label or a reprice run, or you ask what was recorded and when. New status lines go at the top of this file. Search first (`grep -n "word" claude-notes/status-log.md`), then read those lines.
 
+<!-- New status lines go directly below this line, newest first. Never below the "original lines" marker: tests/test_project_notes.cjs checks that the text under it is unchanged. -->
+
 <!-- original lines 1702-2305 -->
 ## Current status (update me)
 - **Weekly reprice + radar run 2026-12-24 (scheduled Routine, clean).** `reprice.py` applied **8** updates: biggest up CARD-0008 Jalon Walker $1.39 → $1.61 (+15.8%); biggest down CARD-0035 Roger Staubach $180.37 → $149.60 (-17.1%, 9 comps), CARD-0009 Jack Bech -31.2%, CARD-0003 Skattebo -28.6%. Flagged 1: CARD-0038 Ladd McConkey $15 → $26.39 (+76%). Held 20. Still ASKING comps. `radar.py`: 1,348 listings, 0 qualified, 5 pass, 1,337 research. Store check: 7 live listings, 0 newly linked, 0 unresolved. Browse asks differ from recorded asks for CARD-0035 ($160 vs $150), CARD-0034 ($300 vs $240), MERCH-0001 ($200 vs $250); left as is (the sweep only links new listings). Held value **$1,899.17**. Data only, v79. Fixed: `tests/browser_movement.py` pinned the CJ Stroud player total ($224.48), so the CARD-0017 reprice broke CI; it now computes the total from docs/data.json.
