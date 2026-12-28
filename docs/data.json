@@ -211,9 +211,14 @@
       "d": "2026-12-24",
       "v": 1899.17,
       "n": 37
+    },
+    {
+      "d": "2026-12-28",
+      "v": 1830.17,
+      "n": 36
     }
   ],
-  "generated": "Dec 24, 2026 \u00b7 21:11 UTC",
+  "generated": "Dec 28, 2026 \u00b7 01:20 UTC",
   "app_version": "v81",
   "targets": [
     {
@@ -86150,20 +86155,20 @@
   "summary": {
     "total_cards": 44,
     "merch": 1,
-    "physical": 37,
+    "physical": 36,
     "rookies": 31,
     "autos": 12,
-    "graded": 13,
-    "priced": 37,
+    "graded": 12,
+    "priced": 36,
     "total_cost": 501.53,
-    "total_value": 1899.17,
+    "total_value": 1830.17,
     "profit": 389.71,
     "profit_gross": 624.47,
     "profit_soft_share": 0.3597,
     "cost_count": 7,
-    "listed": 7,
-    "sold": 7,
-    "revenue": 3305.0,
+    "listed": 6,
+    "sold": 8,
+    "revenue": 3405.0,
     "realized_profit": 2080.86,
     "realized_gross": 2689.28,
     "realized_cost_count": 7,
@@ -86171,7 +86176,6 @@
       "Football": 32,
       "Basketball": 2,
       "Hockey": 1,
-      "Soccer": 1,
       "Baseball": 1
     },
     "sport_stats": [
@@ -86191,11 +86195,6 @@
         "value": 96.0
       },
       {
-        "name": "Soccer",
-        "count": 1,
-        "value": 69.0
-      },
-      {
         "name": "Hockey",
         "count": 1,
         "value": 23.95
@@ -86204,8 +86203,8 @@
     "grade_stats": [
       {
         "name": "PSA 10",
-        "count": 8,
-        "value": 757.49
+        "count": 7,
+        "value": 688.49
       },
       {
         "name": "Raw",
@@ -86268,7 +86267,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 6.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86454,7 +86453,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.54,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86640,7 +86639,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.75,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -86826,7 +86825,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.49,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87012,7 +87011,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.75,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87198,7 +87197,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.98,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87384,7 +87383,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.35,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87570,7 +87569,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.61,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87756,7 +87755,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 4.39,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -87942,7 +87941,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 1.75,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88128,7 +88127,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 12.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88314,7 +88313,7 @@
       "cert": "67423370",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 9.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88507,7 +88506,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 59.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88693,7 +88692,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 49.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -88879,7 +88878,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 52.79,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89065,7 +89064,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 39.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89251,7 +89250,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 22.43,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -89870,7 +89869,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 34.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90463,7 +90462,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 21.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90691,7 +90690,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 53.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90874,7 +90873,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 23.95,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -91303,7 +91302,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 12.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -91478,7 +91477,7 @@
       "authentication": "",
       "cost": "",
       "asking_price": "69.00",
-      "notes": "PSA app estimate 2026-09-10: $67.00 (was $132.00); PSA cert 67269227; Owner-approved reviewed sold median 2026-10-23; sources: https://www.psacard.com/cert/56728311/psa; eBay listing 336878004176 live 2026-11-03; owner-stated ask $100 (2026-11-04)",
+      "notes": "PSA app estimate 2026-09-10: $67.00 (was $132.00); PSA cert 67269227; Owner-approved reviewed sold median 2026-10-23; sources: https://www.psacard.com/cert/56728311/psa; eBay listing 336878004176 live 2026-11-03; owner-stated ask $100 (2026-11-04); Owner sale confirmed by eBay email 2026-12-27: $100.00 gross, buyer paid, item 336878004176; fees/net not yet reconciled.",
       "est_price": "",
       "est_basis": "",
       "basis_note": "Reviewed Oct 23, 2026: median of 5 exact-card/grade reported sales ($56.00\u2013$79.99); medium confidence. Latest sale 2026-10-18. Shipping/premiums unknown; not guaranteed proceeds.",
@@ -91488,15 +91487,15 @@
       "line": "2018 Panini Donruss #53",
       "title": "2018 Panini Donruss Kylian Mbappe #53 PSA 10 PSG",
       "status": "priced",
-      "listed": true,
-      "sold": false,
+      "listed": false,
+      "sold": true,
       "owner_listing": {
         "item_id": "336878004176",
         "url": "https://www.ebay.com/itm/336878004176",
         "asking_price": 100,
         "currency": "USD",
-        "status": "listed",
-        "confirmed_at": "2026-11-03T17:42:44-05:00",
+        "status": "sold_paid",
+        "confirmed_at": "2026-12-27T06:53:45-05:00",
         "sku_resolution": {
           "resolved_at": "2026-11-04T12:08:45-05:00",
           "source": "owner_statement",
@@ -91566,17 +91565,31 @@
             "source": "ebay_offer_notification_email",
             "expires_at": "2026-11-29T19:12:00-05:00",
             "expires_note": "Sun, Nov 29 04:12 PM, no time zone shown"
+          },
+          {
+            "event_id": "336878004176:sold_paid:2026-12-27T06:53:45-05:00",
+            "type": "sold_paid",
+            "occurred_at": "2026-12-27T06:53:45-05:00",
+            "item_id": "336878004176",
+            "price": 100,
+            "currency": "USD",
+            "source": "ebay_sale_confirmation_email",
+            "time_note": "eBay notification time; exact transaction time not stated (email date sold shown as Dec 27, 2026). The sale email shows no item ID; its shortened title ('2018 Panini Donruss Kylian Mbappe #53 PSA 10 GEM MI...') matches this listing and CARD-0028 is the only Mbappe in inventory. Ship by Dec 30, 2026; label, fees and payout unknown."
           }
         ],
         "asking_price_source": "owner_statement",
-        "asking_price_note": "Owner-stated ask $100 (Claude chat 2026-11-04). No eBay email has shown the price yet."
+        "asking_price_note": "Owner-stated ask $100 (Claude chat 2026-11-04). No eBay email has shown the price yet.",
+        "sold_price": 100,
+        "sold_date": "2026-12-27",
+        "fees": null,
+        "net_profit": null
       },
-      "sold_price": "",
-      "sold_date": "",
+      "sold_price": 100.0,
+      "sold_date": "2026-12-27",
       "cert": "67269227",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 69.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -92021,7 +92034,7 @@
       "cert": "85776346",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 96.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -92209,7 +92222,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 29.99,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -92638,7 +92651,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 220.0,
       "price_series": [
         {
           "d": "2026-07-15",
@@ -93068,7 +93081,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 338.0,
       "price_series": [
         {
           "d": "2026-09-10",
@@ -93306,7 +93319,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 185.0,
       "price_series": [
         {
           "d": "2026-10-31",
@@ -93771,7 +93784,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 49.0,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -93891,7 +93904,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 15.0,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -94001,7 +94014,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 25.0,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -94111,7 +94124,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 12.5,
       "price_series": [
         {
           "d": "2026-11-14",
@@ -94288,7 +94301,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": "",
+      "prev_price": 75.0,
       "price_series": [
         {
           "d": "2026-11-14",
