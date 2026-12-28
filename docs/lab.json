@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-26",
+ "as_of": "2026-12-27",
  "snapshots": 37,
  "record": {
   "30": {
@@ -110,7 +110,7 @@
   "undated": 0,
   "stale_now": 0,
   "newest_check": "2026-12-24",
-  "days_since": 2,
+  "days_since": 3,
   "weekly_checks_missed": 0,
   "first_stale_on": "2027-01-24",
   "stale_that_day": 37
