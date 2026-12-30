@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-28",
+ "as_of": "2026-12-29",
  "snapshots": 37,
  "record": {
   "30": {
@@ -22,21 +22,21 @@
   }
  },
  "asks": {
-  "listed": 7,
-  "flagged": 4
+  "listed": 6,
+  "flagged": 3
  },
  "backtest": {
   "30": {
    "horizon": 30,
-   "windows": 113,
+   "windows": 112,
    "cards": 39,
    "hold": 11,
    "sell": 16,
-   "same": 86,
+   "same": 85,
    "skipped": {
     "repriced": 19,
     "no_end_value": 68,
-    "sold": 5
+    "sold": 6
    },
    "from": "2026-09-09",
    "to": "2026-12-24",
@@ -61,14 +61,14 @@
      "same": 29
     },
     "sold": {
-     "windows": 5,
+     "windows": 4,
      "hold": 0,
      "sell": 0,
-     "same": 5
+     "same": 4
     }
    },
    "median_change": 0.0,
-   "label": "hold ahead 11, sell ahead 16, no change 86",
+   "label": "hold ahead 11, sell ahead 16, no change 85",
    "hold_share_of_moved": 0.407
   },
   "90": {
@@ -98,21 +98,21 @@
   }
  },
  "sold_check": {
-  "sales": 7,
-  "compared": 5,
+  "sales": 8,
+  "compared": 6,
   "no_value_before": 2,
-  "above": 2,
+  "above": 3,
   "close": 2,
   "below": 1
  },
  "freshness": {
-  "cards": 37,
+  "cards": 36,
   "undated": 0,
   "stale_now": 0,
   "newest_check": "2026-12-24",
-  "days_since": 4,
+  "days_since": 5,
   "weekly_checks_missed": 0,
   "first_stale_on": "2027-01-24",
-  "stale_that_day": 37
+  "stale_that_day": 36
  }
 }
