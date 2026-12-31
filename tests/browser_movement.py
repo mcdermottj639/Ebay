@@ -109,6 +109,19 @@ fixture['summary'].update(total_cards=4, physical=4, sold=0, listed=0,
                           total_value=650, total_cost=400, revenue=0, realized_profit=0)
 
 
+def settled(page):
+    """Wait until the page height and scroll position hold still for ten frames,
+    so a position read next is the one the app saves when a card opens."""
+    page.evaluate("""() => new Promise(done => {
+      let last = '', same = 0, left = 300;
+      (function look() {
+        const now = scrollY + '/' + document.documentElement.scrollHeight;
+        same = now === last ? same + 1 : 0; last = now;
+        if (same >= 10 || !--left) done(); else requestAnimationFrame(look);
+      })();
+    })""")
+
+
 def overflow(page, label):
     check(page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), label)
 
@@ -304,6 +317,7 @@ try:
                       f'{width}/{theme}/{duo}: both collection panes function')
             selected = page.locator('.cv-gallery [data-sku="CARD-0019"]')
             selected.scroll_into_view_if_needed()
+            settled(page)
             before_scroll = page.evaluate('window.scrollY')
             selected.click()
             check(page.locator('#modal .detail-title').inner_text() == 'CJ Stroud',
@@ -316,6 +330,7 @@ try:
             check(rail.locator('.cv-card-prev').is_disabled(),
                   f'{width}/{theme}/{duo}: first filtered card has no previous record')
             rail.locator('.cv-card-next').click()
+            page.wait_for_function("() => document.querySelector('#modal .cv-card-count')?.textContent.trim() === '2 of 5'")
             check(page.locator('#modal .detail-title').inner_text() != 'CJ Stroud' or
                   page.locator('#modal .detail-line').inner_text() != '2023 Prizm · Disco · #339',
                   f'{width}/{theme}/{duo}: next opens a different filtered record')

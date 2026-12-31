@@ -1,8 +1,25 @@
-# Card Vault: release notes, v55 to v79
+# Card Vault: release notes, v55 to v82
 
 > **ARCHIVE / REFERENCE — not default context.** Moved word for word from the repo-root `CLAUDE.md` (d5b38f6) on December 24, 2026. Where this text and the root `CLAUDE.md` disagree, the root page wins.
 
 > Open it when: you need to know why something is the way it is, or you touch a screen, offers, listings, value moves, the widget or net profit. New release notes go at the top of this file. Search first (`grep -n "word" claude-notes/release-log.md`), then read those lines.
+
+## Card Vault v82 · December 31, 2026
+
+Jack: "Ship it for the Card Vault lab", and "the saved card values are too low (3 of 4 flagged asks
+drew offers at or above the saved value). Raise them." Ships the app part of `lab/nightly` at 156165e.
+
+- Sell, On eBay: a count of asks 20% or more from the saved value, a "20%+ off" chip, and one line per
+  flagged listing comparing its best email offer with the saved value and the ask at the time
+  (`Selling.askFlags`, `offerEvidence`, `askEvidence`, `askAt`). Display only.
+- Dates follow Jack's New York day in My numbers, and the card sheet writes dates in words.
+- Values: of the three cards behind that line, CARD-0028 had already sold ($100 against a saved $69).
+  The other two went up to the best offer on record: CARD-0024 $53 to $60, CARD-0029 $232 to $235. The
+  fourth (CARD-0034) drew nothing above its value, so it stayed. No other card has offer evidence.
+- An offer is not a sale, so both read EST with a `basis_note`, never REAL or PSA. `OFFER_RAISED` in
+  `build_web.py` keeps CARD-0029's older recorded sales from pulling it back; a newer recorded sale
+  takes over. Both are in `SKIP_SKUS`, so the weekly reprice leaves them alone. History rows are
+  `correction`, so the step is not shown as the market moving.
 
 ## Card Vault v81 · December 25, 2026 (draft, waits for Jack's yes)
 

@@ -5,6 +5,7 @@
 > Open it when: you book a sale, a listing, a label or a reprice run, or you ask what was recorded and when. New status lines go at the top of this file. Search first (`grep -n "word" claude-notes/status-log.md`), then read those lines.
 
 <!-- New status lines go directly below this line, newest first. Never below the "original lines" marker: tests/test_project_notes.cjs checks that the text under it is unchanged. -->
+- **2026-12-31 — two saved values raised to the best eBay offer on record (Claude, Jack's chat: "Raise them").** CARD-0024 LaPorta $53.00 to $60.00 (offer Nov 4), CARD-0029 Cunningham $232.00 to $235.00 (offer Nov 10). Held value $1,830.17 to $1,840.17. No ask, listing or sale changed. v82.
 - **2026-12-27 — CARD-0028 Mbappe sold $100 (eBay bookkeeper, auto; found in Gmail by the bookkeeper and posted by dot Dec 27 07:54 ET; email re-read).** Item 336878004176 (2018 Donruss Kylian Mbappe #53 PSA 10): eBay "You made the sale" email, notification time 2026-12-27 06:53 ET, $100.00 gross, buyer paid, ship by Dec 30. The email shows no item ID; its shortened title matches this listing and CARD-0028 is the only Mbappe in inventory. inventory `sold_price`/`sold_date` set, `listed` cleared; `owner_listings.json` gains the sold_paid event. Unknown: purchase cost (not on file), label, eBay fees, payout, delivery. No values, prices or code changed. v81.
 
 <!-- original lines 1702-2305 -->

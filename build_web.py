@@ -480,6 +480,17 @@ def _history(total_value: float, n_cards: int) -> list:
     return history[-730:]  # keep ~2 years of dailies
 
 
+# Values Jack raised to the best eBay offer on record, and the day he did it.
+# The raise outranks sold prices recorded up to that day; a newer recorded sale
+# takes the card back to real sold evidence.
+OFFER_RAISED = {"CARD-0029": "2026-12-31"}
+
+
+def _offer_raise_holds(sku, sales) -> bool:
+    raised = OFFER_RAISED.get(sku.upper())
+    return bool(raised) and all(str(s.get("d") or "") <= raised for s in (sales or []))
+
+
 def _owner_sold_value(sales) -> float | None:
     """Median of the owner's most recent 5 tracked sold prices for a card.
 
@@ -592,8 +603,9 @@ def build_data(cards) -> dict:
         # older owner observations as history rather than silently overriding it.
         if c.is_sold() or c.price_basis.strip().lower() == "sold":
             continue
-        med = _owner_sold_value(owner_sold.get(c.sku.upper()))
-        if med is None or med <= 0:
+        sales = owner_sold.get(c.sku.upper())
+        med = _owner_sold_value(sales)
+        if med is None or med <= 0 or _offer_raise_holds(c.sku, sales):
             continue
         c.est_price = c.asking_price          # keep the estimate for reference
         c.est_basis = _price_basis(c)         # ...and where it came from
