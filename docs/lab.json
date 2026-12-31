@@ -1,6 +1,12 @@
 {
- "as_of": "2026-12-29",
+ "as_of": "2026-12-30",
  "snapshots": 37,
+ "snapshot_basis": {
+  "asking": 5,
+  "est_sold": 20,
+  "psa": 9,
+  "sold": 3
+ },
  "record": {
   "30": {
    "graded": 0,
@@ -9,7 +15,8 @@
    "sell_wins": 0,
    "same": 0,
    "shown": false,
-   "label": "not shown yet (0)"
+   "label": "not shown yet (0)",
+   "by_basis": {}
   },
   "90": {
    "graded": 0,
@@ -18,7 +25,8 @@
    "sell_wins": 0,
    "same": 0,
    "shown": false,
-   "label": "not shown yet (0)"
+   "label": "not shown yet (0)",
+   "by_basis": {}
   }
  },
  "asks": {
@@ -110,7 +118,7 @@
   "undated": 0,
   "stale_now": 0,
   "newest_check": "2026-12-24",
-  "days_since": 5,
+  "days_since": 6,
   "weekly_checks_missed": 0,
   "first_stale_on": "2027-01-24",
   "stale_that_day": 36

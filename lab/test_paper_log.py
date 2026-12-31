@@ -143,6 +143,32 @@ class T(unittest.TestCase):
         self.assertEqual(P.owner_day(dt.datetime(2026, 12, 25, 5, 0, tzinfo=dt.timezone.utc)), "2026-12-25")
         self.assertEqual(P.owner_day(dt.datetime(2026, 7, 4, 3, 59, tzinfo=dt.timezone.utc)), "2026-07-03")  # summer time
 
+    def test_record_split_by_how_the_value_was_set(self):
+        hist = [{"sku": "A", "date": "2026-11-01", "price": "50", "basis": "asking", "kind": "market"},
+                {"sku": "A", "date": "2026-12-01", "price": "50", "basis": "psa", "kind": "market"},
+                {"sku": "A", "date": "2026-12-01", "price": "9", "basis": "est_sold", "kind": "correction"},
+                {"sku": "A", "date": "2026-12-20", "price": "50", "basis": "est_sold", "kind": "market"},
+                {"sku": "B", "date": "2026-12-01", "price": "20", "basis": "asking", "kind": "market"},
+                {"sku": "B", "date": "2026-12-01", "price": "20", "basis": "est_sold", "kind": "market"}]
+        # the newest row on or before the day wins; a later row and a re-pricing row do not count
+        self.assertEqual(P.basis_at(hist, "A", "2026-12-14"), "psa")
+        self.assertEqual(P.basis_at(hist, "B", "2026-12-14"), "est_sold")  # same day: last row wins
+        self.assertEqual(P.basis_at(hist, "C", "2026-12-14"), "unknown")
+        log = {"entries": [
+            {"sku": "A", "date": "2026-12-14", "value": 50.0, "g30": {"hold_wins": False, "sell_net": 30, "hold_net": 30}},
+            {"sku": "B", "date": "2026-12-14", "value": 20.0, "g30": {"hold_wins": True, "sell_net": 8, "hold_net": 9}},
+            {"sku": "C", "date": "2026-12-14", "value": 5.0, "g30": {"hold_wins": False, "sell_net": 2, "hold_net": 1}},
+            {"sku": "D", "date": "2026-12-14", "value": 5.0}]}
+        before = repr(log)
+        self.assertEqual(P.snapshot_basis(log, hist), {"est_sold": 1, "psa": 1, "unknown": 2})
+        r = P.record(log, hist)["30"]
+        self.assertEqual(r["by_basis"], {"est_sold": {"graded": 1, "hold": 1, "sell": 0, "same": 0},
+                                         "psa": {"graded": 1, "hold": 0, "sell": 0, "same": 1},
+                                         "unknown": {"graded": 1, "hold": 0, "sell": 1, "same": 0}})
+        self.assertEqual(sum(b["graded"] for b in r["by_basis"].values()), r["graded"])
+        self.assertEqual(P.record(log, hist)["90"]["by_basis"], {})
+        self.assertNotIn("by_basis", P.record(log)["30"])  # measurements do not depend on the split
+        self.assertEqual(repr(log), before)  # the stored log is never touched by the split
     def test_published_lab_file_holds_counts_only(self):
         import json
         root = Path(__file__).resolve().parent.parent

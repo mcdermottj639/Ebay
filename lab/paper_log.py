@@ -57,7 +57,25 @@ def value_at_rows(rows, sku, day, fallback):
     if not sel: return fallback
     return float(max(sel, key=lambda r: r["date"])["price"])
 
-def record(log):
+def basis_at(history, sku, day):
+    """How the saved value was set on `day`: the basis of the newest price-history row on or
+    before it (re-pricing rows ignored, the day's last row wins). Read at report time, never
+    stored, so the append-only log is untouched."""
+    best = None
+    for r in history:
+        if r["sku"] == sku and r["date"] <= day and r.get("kind") != "correction":
+            if best is None or r["date"] >= best["date"]: best = r
+    return ((best or {}).get("basis") or "").strip() or "unknown"
+
+def snapshot_basis(log, history):
+    """Count of snapshots by how the value was set on the snapshot day. Counts only."""
+    out = {}
+    for e in log["entries"]:
+        b = basis_at(history, e["sku"], e["date"])
+        out[b] = out.get(b, 0) + 1
+    return dict(sorted(out.items()))
+
+def record(log, history=None):
     out = {}
     for n in (30, 90):
         g = [e[f"g{n}"] for e in log["entries"] if f"g{n}" in e]
@@ -68,6 +86,16 @@ def record(log):
                        "shown": len(g) >= MIN_SHOWN,
                        "label": (f"{w} hold / {len(g)-w-same} sell" + (f" / {same} no change" if same else ""))
                                 if len(g) >= MIN_SHOWN else f"not shown yet ({len(g)})"}
+        if history is not None:
+            # Same split as the backtest, so a "no change" grade is explained, not guessed.
+            by = {}
+            for e in log["entries"]:
+                x = e.get(f"g{n}")
+                if not x: continue
+                b = by.setdefault(basis_at(history, e["sku"], e["date"]), {"graded": 0, "hold": 0, "sell": 0, "same": 0})
+                b["graded"] += 1
+                b["same" if x.get("hold_net") == x.get("sell_net") else "hold" if x["hold_wins"] else "sell"] += 1
+            out[str(n)]["by_basis"] = dict(sorted(by.items()))
     return out
 
 ASK_GAP = 0.20
@@ -144,7 +172,8 @@ def main(today=None, day=None):
     grade(log, history, policy, today, sold_check.sales_by_sku(fx))
     LOG.write_text(json.dumps(log, indent=1) + "\n")
     (ROOT / "docs" / "lab.json").write_text(json.dumps(
-        {"as_of": today, "snapshots": len(log["entries"]), "record": record(log),
+        {"as_of": today, "snapshots": len(log["entries"]), "snapshot_basis": snapshot_basis(log, history),
+         "record": record(log, history),
          "asks": ask_count(data["cards"]), "backtest": backtests(history, data["cards"], policy),
          "sold_check": sold_check.summary(fx),
          "freshness": freshness(history, data["cards"], day or owner_day())}, indent=1) + "\n")
