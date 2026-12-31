@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v81";
+  var APP_VERSION = "v82";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -1660,6 +1660,25 @@
     row.querySelector("[data-details]").onclick = function () { openModal(c, reviewCards); };
     return row;
   }
+  // Lab: offer evidence on high asks. Facts from the owner's eBay offer emails
+  // against the saved value. Display only; nothing here answers an offer.
+  function dayWord(n) { return n + (n === 1 ? " day" : " days"); }
+  function askEvidenceSummary(p) {
+    var parts = [];
+    if (p.met) parts.push(p.met + " drew an offer at or above the saved value");
+    if (p.below) parts.push(p.below + " drew offers only below it");
+    if (p.none) parts.push(p.none + " drew no offer");
+    if (p.unpriced) parts.push(p.unpriced + " drew an offer with no saved value to compare");
+    if (p.live) parts.push(p.live + (p.live === 1 ? " has" : " have") + " a live offer now");
+    return "Of these " + p.flagged + ": " + parts.join(", ") + "." + (p.live ? "" : " No offer is live now.") + (p.longestQuiet === null ? "" : " Longest without an offer: " + dayWord(p.longestQuiet) + ".") + " Offers are not sales.";
+  }
+  function askEvidenceLine(ev) {
+    var quiet = ev.quietDays === null ? "" : " No offer for " + dayWord(ev.quietDays) + ".";
+    if (ev.kind === "live") return "<b>Offer live now</b> " + displayPrice(ev.live.amount) + (ev.reference > 0 ? " is " + Math.round(ev.live.amount / ev.reference * 100) + "% of the saved value." : ".");
+    if (ev.kind === "none") return "<b>No offer by email</b>" + (ev.age === null ? " yet." : " in " + dayWord(ev.age) + " listed.");
+    if (ev.kind === "offer") return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> has no saved value to compare." + quiet;
+    return "<b>Best offer " + displayPrice(ev.best.amount) + "</b> was " + Math.round(ev.vsValue * 100) + "% of today’s saved value" + (ev.askMoved ? " and " + Math.round(ev.vsAskThen * 100) + "% of the " + displayPrice(ev.askThen) + " ask at the time (your ask is " + displayPrice(ev.ask) + " now)" : ev.vsAsk === null ? "" : " and " + Math.round(ev.vsAsk * 100) + "% of your ask") + "." + quiet;
+  }
   function listingCard(c, reviewCards) {
     var o = c.owner_listing || {}, age = Selling.listingAge(c), ask = Selling.amount(o.asking_price), ref = Selling.reference(c);
     var prem = ask != null && ref ? (ask - ref) / ref : null;
@@ -1941,8 +1960,27 @@
     if (mode === "drafts") { wrap.appendChild(savedLotDrafts()); return wrap; }
     if (mode === "listings") {
       listed.sort(function (a, b) { return (Selling.listingAge(b) || 0) - (Selling.listingAge(a) || 0) || (Selling.reference(b) || 0) - (Selling.reference(a) || 0); });
-      var grid = el('<div class="listing-grid"></div>');
-      listed.forEach(function (c) { grid.appendChild(listingCard(c, listed)); });
+      var grid = el('<div class="listing-grid"></div>'), flags = Selling.askFlags(listed), lf = flags.flagged.length ? state.listingFilter || "all" : "all";
+      if (flags.priced) {
+        var askBar = el('<div class="ask-gap-bar"><p class="section-note"><b>' + flags.flagged.length + " of " + flags.priced + "</b> asks sit 20% or more from the saved value. Asks are not sales.</p></div>");
+        var askChips = el('<div class="chip-row state-chips" role="group" aria-label="Filter listings"></div>');
+        [["all", "All", listed.length], ["gap", "20%+ off", flags.flagged.length]].forEach(function (k) {
+          if (k[0] === "gap" && !k[2]) return;
+          var b = el('<button type="button" class="fchip' + (lf === k[0] ? " on" : "") + '" aria-pressed="' + (lf === k[0]) + '">' + esc(k[1]) + " <b>" + k[2] + "</b></button>");
+          b.onclick = function () { state.listingFilter = k[0]; render(true); };
+          askChips.appendChild(b);
+        });
+        askBar.appendChild(askChips);
+        wrap.appendChild(askBar);
+      }
+      var proof = flags.flagged.length ? Selling.askEvidence(listed) : null;
+      if (proof) askBar.insertBefore(el('<p class="section-note ask-evidence-sum">' + esc(askEvidenceSummary(proof)) + "</p>"), askChips);
+      var shown = lf === "gap" ? proof.rows.map(function (r) { return r.card; }) : listed;
+      shown.forEach(function (c) {
+        var card = listingCard(c, shown), ev = lf === "gap" ? Selling.offerEvidence(c) : null, line = ev ? askEvidenceLine(ev) : "";
+        if (line) { var at = card.querySelector(":scope > .section-note"); card.insertBefore(el('<p class="section-note ask-evidence ' + ev.kind + '">' + line + "</p>"), at || card.lastElementChild); }
+        grid.appendChild(card);
+      });
       wrap.appendChild(listed.length ? grid : emptyPanel("No recorded listings", "Your confirmed eBay listings will appear here."));
       return wrap;
     }
@@ -2449,7 +2487,8 @@
 
   // ---------- card detail sheet ----------
   function basisText(c, ms) {
-    return c.reviewed_price ? "Reviewed median of reported sales" : ms ? "From " + ms.count + " sold price" + (ms.count === 1 ? "" : "s") + " you recorded"
+    var byHand = !c.reviewed_price && c.price_basis === "est_sold" && c.basis_note;   // a hand-set value never claims the recorded sales
+    return c.reviewed_price ? "Reviewed median of reported sales" : byHand ? "Estimate, set by hand" : ms ? "From " + ms.count + " sold price" + (ms.count === 1 ? "" : "s") + " you recorded"
       : c.price_basis === "sold" ? "From real eBay sold prices" : c.price_basis === "psa" ? "PSA estimate for this card and grade"
       : c.price_basis === "est_sold" ? "Estimated from eBay asking prices" : "From eBay asking prices or hand-set";
   }
@@ -3975,7 +4014,7 @@
       ? money(Math.min.apply(null, prices)) + "–" + money(Math.max.apply(null, prices)) : "";
     var basisTxt = c.price_basis === "sold" ? "real eBay sold comps"
       : c.price_basis === "psa" ? "PSA’s own market estimate for this card at this grade"
-      : c.price_basis === "est_sold" ? "estimated — typical asking, discounted toward real sold"
+      : c.price_basis === "est_sold" ? (c.basis_note ? "an estimate set by hand, explained above" : "estimated — typical asking, discounted toward real sold")
       : "active eBay listings";
     var rows =
       soldRow +
@@ -4020,7 +4059,7 @@
     var label = paid ? "Your eBay sale · buyer paid" : active ? "Your eBay asking price" : "Previous eBay listing";
     var amount = paid ? l.sold_price : l.asking_price;
     var detail = paid ? "Gross sale; fees and shipping still need reconciliation. Payment confirmation is not payout settlement."
-      : "Separate from the market estimate. Last confirmed by email " + (l.confirmed_at || "").slice(0,10) + ".";
+      : "Separate from the market estimate." + (l.confirmed_at ? " Last confirmed by email " + savedDate(l.confirmed_at) + "." : "");
     var validUrl = /^https:\/\/www\.ebay\.com\/itm\/[0-9]{12}$/.test(l.url || "");
     return '<div class="compsbox"><div class="lab">' + label + '</div>' +
       '<div class="val tnum">' + money(amount) + (active && l.best_offer ? " · Best Offer" : "") + '</div>' +
@@ -4033,12 +4072,12 @@
   // Terapeak / Product Research first, then eBay sold search as fallback). Saves
   // instantly on this device; "Send to Claude" writes it into the sheet.
   function myNumbersBox(c) {
-    var today = new Date().toISOString().slice(0, 10);
+    var today = Selling.today();   // the owner's day: the UTC day is already tomorrow in the evening
     var sheetCost = num(c._csvCost) > 0;
     var sales = c.my_sales_all || [];
     var rows = sales.map(function (s, i) {
       return '<div class="myrow"><span class="tnum">' + money(s.p) + "</span>" +
-        '<span class="myd">' + esc(s.d || "") + (s.n ? " · " + esc(s.n) : "") + "</span>" +
+        '<span class="myd">' + esc(savedDate(s.d)) + (s.n ? " · " + esc(s.n) : "") + "</span>" +
         (s.local ? '<button class="mydel" data-i="' + i + '" title="Remove">✕</button>'
                  : '<span class="myok" title="Saved in your sheet">✓ in sheet</span>') +
         "</div>";
@@ -4063,12 +4102,12 @@
       (rows ? '<div class="mylist">' + rows + "</div>" : "") +
       // 2) YOUR sale — retires the card into revenue.
       ((c.sold && !c.sold_local)
-        ? '<div class="mysec sold">You sold this on ' + esc(c.sold_date || "") +
+        ? '<div class="mysec sold">You sold this' + (c.sold_date ? " on " + esc(savedDate(c.sold_date)) : "") +
           " for " + money(num(c.sold_price)) +
           '<span class="myhint">It\u2019s out of your collection and counted in revenue.</span></div>'
         : (mineSold
             ? '<div class="mysec sold">Marked sold for ' + money(num(mineSold.p)) +
-              (mineSold.d ? " on " + esc(mineSold.d) : "") +
+              (mineSold.d ? " on " + esc(savedDate(mineSold.d)) : "") +
               '<span class="myhint">Already out of your collection on this phone. ' +
               'Save below so every device sees it (~2 min). ' +
               '<a href="#" id="myUnsell">undo</a></span></div>'

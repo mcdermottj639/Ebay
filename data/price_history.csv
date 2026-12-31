@@ -708,3 +708,5 @@ date,sku,price,basis,median,count,source,applied,kind
 2026-12-24,CARD-0039,25.00,est_sold,120.00,3,active,no,market
 2026-12-24,CARD-0040,12.50,est_sold,69.99,43,active,no,market
 2026-12-24,CARD-0041,75.00,est_sold,119.99,43,active,no,market
+2026-12-31,CARD-0024,60.00,est_sold,,,best eBay offer on record; owner-approved,yes,correction
+2026-12-31,CARD-0029,235.00,est_sold,,,best eBay offer on record; owner-approved,yes,correction

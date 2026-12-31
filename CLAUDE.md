@@ -115,7 +115,7 @@ Agreement bans robots, scrapers and other automated access to its pages.
 ## Tests and releases
 
 - `python -m unittest discover -s tests -v`, `node --test tests/*.cjs`, `python check_catalog.py`, `python build_web.py`, then `python tests/browser_movement.py` for anything on screen. GitHub runs the same on every pull request.
-- A release raises one number in four places: `docs/app.js`, `docs/index.html`, `docs/sw.js` and `app_version` in `docs/data.json`. The cache test has to match.
+- A release raises one number in five places: `docs/app.js`, `docs/index.html`, `docs/manifest.webmanifest`, `docs/sw.js` and `app_version` in `docs/data.json` (the build writes the last one). The cache test has to match.
 
 ## Which notes file to open
 

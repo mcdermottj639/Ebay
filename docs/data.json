@@ -216,10 +216,16 @@
       "d": "2026-12-28",
       "v": 1830.17,
       "n": 36
+    },
+    {
+      "d": "2026-12-31",
+      "v": 1840.17,
+      "n": 36,
+      "c": 1
     }
   ],
-  "generated": "Dec 28, 2026 \u00b7 01:20 UTC",
-  "app_version": "v81",
+  "generated": "Dec 31, 2026 \u00b7 14:53 UTC",
+  "app_version": "v82",
   "targets": [
     {
       "label": "CJ Stroud Prizm RC PSA 10",
@@ -86161,10 +86167,10 @@
     "graded": 12,
     "priced": 36,
     "total_cost": 501.53,
-    "total_value": 1830.17,
-    "profit": 389.71,
-    "profit_gross": 624.47,
-    "profit_soft_share": 0.3597,
+    "total_value": 1840.17,
+    "profit": 392.28,
+    "profit_gross": 627.47,
+    "profit_soft_share": 0.5669,
     "cost_count": 7,
     "listed": 6,
     "sold": 8,
@@ -86182,12 +86188,12 @@
       {
         "name": "Football",
         "count": 32,
-        "value": 1469.22
+        "value": 1476.22
       },
       {
         "name": "Basketball",
         "count": 2,
-        "value": 241.0
+        "value": 244.0
       },
       {
         "name": "Baseball",
@@ -86204,7 +86210,7 @@
       {
         "name": "PSA 10",
         "count": 7,
-        "value": 688.49
+        "value": 691.49
       },
       {
         "name": "Raw",
@@ -86219,7 +86225,7 @@
       {
         "name": "PSA 9",
         "count": 4,
-        "value": 109.95
+        "value": 116.95
       }
     ]
   },
@@ -90626,13 +90632,13 @@
       "condition": "",
       "authentication": "",
       "cost": "",
-      "asking_price": "53.00",
+      "asking_price": "60.00",
       "notes": "PSA app estimate 2026-09-10: $53.00 (was $105.59); on-card auto; eBay listing 336878002103 live 2026-11-03; owner-stated ask $75 (2026-11-04)",
       "est_price": "",
       "est_basis": "",
-      "basis_note": "",
+      "basis_note": "Raised Dec 31, 2026 from $53 to $60, your best eBay offer so far (Nov 4). An offer is not a sale. PSA\u2019s estimate was $53.",
       "reviewed_price": false,
-      "price_basis": "psa",
+      "price_basis": "est_sold",
       "image": "",
       "line": "2023 Panini Mosaic #RS-SL",
       "title": "2023 Panini Mosaic Sam LaPorta #RS-SL PSA 9 AUTO RC Rookie Scripts Auto Lions",
@@ -90690,7 +90696,7 @@
       "cert": "",
       "sale_costs": null,
       "my_sales": [],
-      "prev_price": 53.0,
+      "prev_price": "",
       "price_series": [
         {
           "d": "2026-07-15",
@@ -90800,6 +90806,13 @@
           "p": 53.0,
           "b": "psa",
           "applied": false
+        },
+        {
+          "d": "2026-12-31",
+          "p": 60.0,
+          "b": "est_sold",
+          "applied": true,
+          "c": 1
         }
       ],
       "market": {
@@ -91770,13 +91783,13 @@
       "condition": "",
       "authentication": "",
       "cost": "50.0",
-      "asking_price": "232.00",
+      "asking_price": "235.00",
       "notes": "PSA app estimate 2026-09-10: $215.00 (was $249.00); Pink Ice",
-      "est_price": "215.00",
-      "est_basis": "psa",
-      "basis_note": "",
+      "est_price": "",
+      "est_basis": "",
+      "basis_note": "Raised Dec 31, 2026 from $232 to $235, your best eBay offer so far (Nov 10). An offer is not a sale. The middle of the four sold prices you recorded was $232.",
       "reviewed_price": false,
-      "price_basis": "sold",
+      "price_basis": "est_sold",
       "image": "",
       "line": "2021 Panini Prizm #282 Pink Ice",
       "title": "2021 Panini Prizm Cade Cunningham #282 PSA 10 RC Pink Ice Pistons",
@@ -91956,6 +91969,13 @@
           "p": 215.0,
           "b": "psa",
           "applied": false
+        },
+        {
+          "d": "2026-12-31",
+          "p": 235.0,
+          "b": "est_sold",
+          "applied": true,
+          "c": 1
         }
       ],
       "market": {
