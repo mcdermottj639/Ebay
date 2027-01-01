@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-30",
+ "as_of": "2026-12-31",
  "snapshots": 37,
  "snapshot_basis": {
   "asking": 5,
@@ -36,18 +36,18 @@
  "backtest": {
   "30": {
    "horizon": 30,
-   "windows": 112,
+   "windows": 114,
    "cards": 39,
    "hold": 11,
-   "sell": 16,
-   "same": 85,
+   "sell": 17,
+   "same": 86,
    "skipped": {
-    "repriced": 19,
+    "repriced": 20,
     "no_end_value": 68,
     "sold": 6
    },
    "from": "2026-09-09",
-   "to": "2026-12-24",
+   "to": "2026-12-31",
    "shown": true,
    "by_basis": {
     "asking": {
@@ -57,10 +57,10 @@
      "same": 20
     },
     "est_sold": {
-     "windows": 58,
+     "windows": 60,
      "hold": 11,
-     "sell": 15,
-     "same": 32
+     "sell": 16,
+     "same": 33
     },
     "psa": {
      "windows": 29,
@@ -76,33 +76,47 @@
     }
    },
    "median_change": 0.0,
-   "label": "hold ahead 11, sell ahead 16, no change 85",
-   "hold_share_of_moved": 0.407
+   "label": "hold ahead 11, sell ahead 17, no change 86",
+   "hold_share_of_moved": 0.393
   },
   "90": {
    "horizon": 90,
-   "windows": 16,
-   "cards": 16,
-   "hold": 4,
-   "sell": 5,
-   "same": 7,
+   "windows": 41,
+   "cards": 25,
+   "hold": 6,
+   "sell": 11,
+   "same": 24,
    "skipped": {
-    "repriced": 18,
+    "repriced": 22,
     "no_end_value": 0,
     "sold": 1
    },
    "from": "2026-07-15",
-   "to": "2026-10-10",
-   "shown": false,
+   "to": "2026-12-31",
+   "shown": true,
    "by_basis": {
     "asking": {
-     "windows": 16,
+     "windows": 22,
      "hold": 4,
      "sell": 5,
+     "same": 13
+    },
+    "est_sold": {
+     "windows": 12,
+     "hold": 2,
+     "sell": 6,
+     "same": 4
+    },
+    "psa": {
+     "windows": 7,
+     "hold": 0,
+     "sell": 0,
      "same": 7
     }
    },
-   "label": "not shown yet (16)"
+   "median_change": 0.0,
+   "label": "hold ahead 6, sell ahead 11, no change 24",
+   "hold_share_of_moved": 0.353
   }
  },
  "sold_check": {
@@ -117,10 +131,10 @@
   "cards": 36,
   "undated": 0,
   "stale_now": 0,
-  "newest_check": "2026-12-24",
-  "days_since": 6,
+  "newest_check": "2026-12-31",
+  "days_since": 0,
   "weekly_checks_missed": 0,
-  "first_stale_on": "2027-01-24",
+  "first_stale_on": "2027-01-31",
   "stale_that_day": 36
  }
 }

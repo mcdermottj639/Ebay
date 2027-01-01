@@ -1,20 +1,17 @@
-ran_at: 2026-12-30T22:26:38-05:00
+ran_at: 2026-12-31T22:27:00-05:00
 
-Card Vault lab, Dec 30: lab page now explains which paper grades can't move
+Card Vault lab, Dec 31: 90-day look-back now shows; selling first led 11 to 6
 
 | Measure | Tonight |
 |---|---|
 | Stale values / asks 20%+ off | 0 of 36 / 3 of 6 (was 0 of 36 / 3 of 6) |
 | Paper snapshots, graded | 37, 0 graded (was 37, 0) |
-| Snapshots labeled by how the value was set | 37 of 37 (was 0) |
-| Lab checks passing | 19 (was 18) |
+| 90-day look-back windows | 41, shown (was 16, hidden) |
+| Lab-only files not in your app | 12 (was the On eBay filter too, now live in v82) |
 
-Kept. The lab's measurement page now says how each saved value was set (20 estimates, 9 PSA figures, 5 asking prices, 3 recorded sales), so when the first grades land Jan 13 it can show that a "no change" came from a value nobody re-checks, not from the market. Your real app's files were not touched tonight.
-
-Not in your real app yet. Say 'ship it' for the Card Vault lab in a Claude chat to put it live.
+No change kept tonight; nothing reverted. This week's price check gave the lab page enough history to show its 90-day look-back of saved values: holding came out ahead 6 times, selling at the start 11 times, no change 24 times. These are saved values, not sales.
 
 Open items:
-- Waiting on Jack: the bookkeeper's open question about the Dec 27 sale.
-- Waiting on Jack: 3 of the 4 asks flagged earlier drew offers at or above the saved value; values low or asks high?
-- Out of your control: the app's browser test fails on and off on GitHub; a Claude chat has to steady it (not urgent).
+- Waiting on Jack: what you paid for the card sold Dec 27 (the bookkeeper's question).
+- Waiting on Jack: want a one-line "ask raised after the last offer" note on a listing?
 - Out of your control: first paper grades come due Jan 13.
