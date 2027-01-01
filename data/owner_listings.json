@@ -463,6 +463,16 @@
           "currency": "USD",
           "source": "ebay_sale_confirmation_email",
           "time_note": "eBay notification time; exact transaction time not stated (email date sold shown as Dec 27, 2026). The sale email shows no item ID; its shortened title ('2018 Panini Donruss Kylian Mbappe #53 PSA 10 GEM MI...') matches this listing and CARD-0028 is the only Mbappe in inventory. Ship by Dec 30, 2026; label, fees and payout unknown."
+        },
+        {
+          "event_id": "336878004176:shipping_label_purchased:2026-12-31T14:40:23-05:00",
+          "type": "shipping_label_purchased",
+          "occurred_at": "2026-12-31T14:40:23-05:00",
+          "item_id": "336878004176",
+          "price": 7.08,
+          "currency": "USD",
+          "source": "ebay_shipping_label_confirmation_email",
+          "note": "FedEx Ground Economy, ship by Dec 31. eBay notification time. Label creation is not carrier acceptance; delivery, fees and payout unknown."
         }
       ],
       "asking_price_source": "owner_statement",
@@ -470,6 +480,7 @@
       "sold_price": 100,
       "sold_date": "2026-12-27",
       "fees": null,
+      "outbound_shipping": 7.08,
       "net_profit": null
     },
     "CARD-0036": {
