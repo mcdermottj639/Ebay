@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v81";
+  var APP_VERSION = "v82";
   var buyPrefs;
   try { buyPrefs = Buying.prefs(JSON.parse(localStorage.getItem("cv-buy-v1") || "{}")); } catch (e) { buyPrefs = Buying.prefs(); }
   function saveBuyPrefs() { try { localStorage.setItem("cv-buy-v1", JSON.stringify(buyPrefs)); } catch (e) {} }
@@ -2487,7 +2487,8 @@
 
   // ---------- card detail sheet ----------
   function basisText(c, ms) {
-    return c.reviewed_price ? "Reviewed median of reported sales" : ms ? "From " + ms.count + " sold price" + (ms.count === 1 ? "" : "s") + " you recorded"
+    var byHand = !c.reviewed_price && c.price_basis === "est_sold" && c.basis_note;   // a hand-set value never claims the recorded sales
+    return c.reviewed_price ? "Reviewed median of reported sales" : byHand ? "Estimate, set by hand" : ms ? "From " + ms.count + " sold price" + (ms.count === 1 ? "" : "s") + " you recorded"
       : c.price_basis === "sold" ? "From real eBay sold prices" : c.price_basis === "psa" ? "PSA estimate for this card and grade"
       : c.price_basis === "est_sold" ? "Estimated from eBay asking prices" : "From eBay asking prices or hand-set";
   }
@@ -4013,7 +4014,7 @@
       ? money(Math.min.apply(null, prices)) + "–" + money(Math.max.apply(null, prices)) : "";
     var basisTxt = c.price_basis === "sold" ? "real eBay sold comps"
       : c.price_basis === "psa" ? "PSA’s own market estimate for this card at this grade"
-      : c.price_basis === "est_sold" ? "estimated — typical asking, discounted toward real sold"
+      : c.price_basis === "est_sold" ? (c.basis_note ? "an estimate set by hand, explained above" : "estimated — typical asking, discounted toward real sold")
       : "active eBay listings";
     var rows =
       soldRow +

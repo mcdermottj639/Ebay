@@ -66,7 +66,9 @@ SKIP_SKUS = {"CARD-0001", "CARD-0011", "CARD-0013", "CARD-0014",
              # Owner-approved reported-sale anchors (2026-10-23).
              "CARD-0025", "CARD-0026", "CARD-0028", "CARD-0031",
              # Hand-set provisional estimate; dual-auto queries match other Rice cards (2026-10-31).
-             "CARD-0034"}
+             "CARD-0034",
+             # Raised to the best eBay offer on Jack's word (2026-12-31).
+             "CARD-0024", "CARD-0029"}
 
 
 def _num(v: str) -> float:

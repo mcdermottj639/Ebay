@@ -29,6 +29,14 @@ class ChangeChipHonestyTests(unittest.TestCase):
             else:
                 self.assertEqual(c['prev_price'], 1.0, c['sku'])
 
+    def test_a_value_raised_to_an_offer_holds_until_a_newer_sale_is_recorded(self):
+        """Jack raised CARD-0029 to its best eBay offer on 2026-12-31. The older
+        sold prices he recorded must not pull it back; a newer one must."""
+        old = [{'d': '2026-09-09', 'p': 225}]
+        self.assertTrue(build._offer_raise_holds('CARD-0029', old))
+        self.assertFalse(build._offer_raise_holds('CARD-0029', old + [{'d': '2027-01-02', 'p': 260}]))
+        self.assertFalse(build._offer_raise_holds('CARD-0024', old))
+
     def test_preview_inlines_the_v64_assets(self):
         for name in ('vault.css', 'selling.js', 'charts.js', 'app.js'):
             self.assertTrue((ROOT / 'docs' / name).exists(), name)
